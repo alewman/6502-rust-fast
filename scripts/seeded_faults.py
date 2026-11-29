@@ -18,7 +18,7 @@ checks see which fault:
     seeded_faults.py [--only NAME] [--no-python] [--jobs N]
 
 Faults 1-10 are 6502-rust's own (its scripts/seeded_faults.py), carried to
-this tree's text; the rest are in what this fork added.
+this tree's text; the rest are in the functions this fork changed.
 """
 
 from __future__ import annotations
@@ -86,31 +86,21 @@ FAULTS: dict[str, tuple[str, str, str]] = {
         "        self.frame.deferred = Some(NO_POLL);\n    }",
         "    }",
     ),
-    # -- the fork's own: the one-level dispatch (src/execute.rs) ---------------
-    "execute-abx-no-extra": (
-        "execute.rs",
-        "            0xBD => {\n                let address = self.ea_abx();\n                self.op_lda(address);\n                4 + self.take_extra()",
-        "            0xBD => {\n                let address = self.ea_abx();\n                self.op_lda(address);\n                4",
+    # -- in the functions the fork changed (the cold sequences, execute) -------
+    "halted-no-read": (
+        "cpu.rs",
+        "        self.read(0xFFFF);\n        1",
+        "        1",
     ),
-    "execute-wrong-mode": (
-        "execute.rs",
-        "            0x79 => {\n                let address = self.ea_aby();",
-        "            0x79 => {\n                let address = self.ea_abx();",
+    "extra-kept": (
+        "cpu.rs",
+        "            self.extra = 0;\n            return cycles + extra;",
+        "            return cycles + extra;",
     ),
-    "execute-branch-no-extra": (
-        "execute.rs",
-        "            0xD0 => {\n                self.op_bne();\n                2 + self.take_extra()",
-        "            0xD0 => {\n                self.op_bne();\n                2 + self.extra",
-    ),
-    "take-extra-kept": (
-        "core.rs",
-        "        let extra = self.extra;\n        self.extra = 0;\n        extra",
-        "        self.extra",
-    ),
-    "execute-rare-cycles": (
-        "execute.rs",
-        "            0x9B => {\n                let address = self.ea_aby_w();\n                self.op_tas(address);\n                5",
-        "            0x9B => {\n                let address = self.ea_aby_w();\n                self.op_tas(address);\n                6",
+    "irq-entry-b-set": (
+        "control.rs",
+        "        self.interrupt(vector, (self.p | U) & !B);",
+        "        self.interrupt(vector, self.p | U | B);",
     ),
 }
 

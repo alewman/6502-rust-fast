@@ -6,6 +6,7 @@
 //! the reference's docs/start-here.md, "The embedding contract".
 
 use crate::core::{Bus, Mos6502};
+use crate::dispatch::{Mode, OPCODES};
 use crate::frame::{Frame, Part};
 use crate::state::CpuState;
 
@@ -49,10 +50,19 @@ impl<T: Bus> Part for Mos6502<T> {
         let pc = self.pc;
         let opcode = self.read(pc);
         self.pc = pc.wrapping_add(1);
-        // (fast) One match on the opcode (src/execute.rs, generated from
-        // OPCODES) in place of the table, the mode's match and the handler's:
-        // the same cycles in the same order.
-        self.execute_opcode(opcode)
+        let (op, mode, cycles) = OPCODES[opcode as usize];
+        if mode == Mode::Implied {
+            self.dispatch_implied(op);
+        } else {
+            let address = self.address(mode);
+            self.dispatch_operand(op, address);
+        }
+        let extra = self.extra;
+        if extra != 0 {
+            self.extra = 0;
+            return cycles + extra;
+        }
+        cycles
     }
 }
 
