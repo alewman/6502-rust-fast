@@ -68,7 +68,7 @@ each layout built for both sides. The check was the same in every run (E829E67D)
 
 **Verdict on the desktop: no measurable change in turbo.** The results fall within ±2.5% with no
 consistent sign, and two layouts are slower. By the family's rule the fork has not paid for
-turbo on x86. The New 3DS, the target that matters, has not been measured.
+turbo on x86. On the New 3DS it gains about 1% (below).
 
 Single thread, A at the default layout: 1,372 frames/s here. The desktop profile (turbo's
 `famicom-profile`, 6,000 frames) puts the core's own time (`step`, `execute`, the dispatch, the
@@ -87,7 +87,26 @@ floor.
 - **Dispatch stays table-driven and compact.** The core's code in turbo's x86 `famicom-bench`
   is 9,800 bytes, against 9,431 at 6502-rust. The one-level dispatch, which would have been
   17,344, was removed (docs/not-kept.md).
-- **Untested on the device.** Whether the cold sequences and the inlined helpers pay on the
-  ARM11 is a HYPOTHESIS. They cut instructions on every boundary (fewer register saves in
-  `step()`, no call for ADC/SBC/shifts), which an in-order core should feel more than the
-  desktop does. A famicom-3ds run with the one-line switch would settle it.
+- **Built for the device by the gaming PC** (2026-11-28): famicom-3ds against turbo `5b29353`
+  with the one-line switch, no errors.
+
+### Measured on the New 3DS (2026-11-28, the gaming-PC agent's runs, MEASURED there, not here)
+
+turbo `5b29353` both ways, one build after the other on the same device; every check equal
+in both (Super Tilt Bro's trace identical):
+
+| frames/s | 6502-rust | 6502-rust-fast | gain |
+| --- | ---: | ---: | ---: |
+| Super Tilt Bro, one thread | 32.12 | 32.52 | +1.2% |
+| Super Tilt Bro, threaded | 50.19 | 50.80 | +1.2% |
+| SMB (NROM), one thread | 35.34 | 35.52 | +0.5% |
+| SMB, threaded | 53.43 | 54.03 | +1.1% |
+| SMB3 (MMC3), one thread | 10.16 | 10.32 | +1.6% |
+| SMB3, a second run | 10.18 | 10.28 | +1.0% |
+
+**Verdict on the target: a small, consistent gain, about 1%** (six of six rows positive,
+against a run-to-run spread of about ±0.5% in the earlier runs there). It pays on the real
+target where it did not on x86, as the in-order ARM11 was expected to feel the shorter
+boundary more. The core is a small share of the CPU thread's time there too: the board's
+bus code is the larger one. Adopting it in turbo needs a remote for the Cargo line (Aubrey's
+call).

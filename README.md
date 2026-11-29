@@ -48,8 +48,10 @@ Two changes to 6502-rust's code, both attributes, neither of them to behaviour:
 dispatch, `branch()` inlined, and `boundary_interrupt` inlined
 ([docs/not-kept.md](docs/not-kept.md)).
 
-The measurements, the gate's counts and the 3DS status are in
-[docs/status.md](docs/status.md).
+What it pays: on the New 3DS, turbo `5b29353` runs about 1% faster with it (six of six runs,
+Super Tilt Bro, SMB and SMB3, one thread and threaded; measured on the device by the gaming PC);
+on x86 the change is within noise. The core is a small share of turbo's CPU thread on both.
+The measurements, the gate's counts and the 3DS runs are in [docs/status.md](docs/status.md).
 
 ## The gate
 
