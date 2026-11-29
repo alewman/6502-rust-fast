@@ -10,6 +10,9 @@
 
 use crate::core::{Bus, Mos6502, C, N, NZ, Z};
 
+// (fast) #[inline] on these and alu's add and subtract: they are not generic,
+// so a host crate's monomorphised core called them out of line (no LTO).
+#[inline]
 pub(crate) fn asl(value: u8, p: u8) -> (u8, u8) {
     let result = value << 1;
     (
@@ -18,6 +21,7 @@ pub(crate) fn asl(value: u8, p: u8) -> (u8, u8) {
     )
 }
 
+#[inline]
 pub(crate) fn lsr(value: u8, p: u8) -> (u8, u8) {
     let result = value >> 1;
     (
@@ -26,6 +30,7 @@ pub(crate) fn lsr(value: u8, p: u8) -> (u8, u8) {
     )
 }
 
+#[inline]
 pub(crate) fn rol(value: u8, p: u8) -> (u8, u8) {
     let result = (value << 1) | (p & C);
     (
@@ -34,6 +39,7 @@ pub(crate) fn rol(value: u8, p: u8) -> (u8, u8) {
     )
 }
 
+#[inline]
 pub(crate) fn ror(value: u8, p: u8) -> (u8, u8) {
     let result = (value >> 1) | ((p & C) << 7);
     (

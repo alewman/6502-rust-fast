@@ -86,6 +86,32 @@ FAULTS: dict[str, tuple[str, str, str]] = {
         "        self.frame.deferred = Some(NO_POLL);\n    }",
         "    }",
     ),
+    # -- the fork's own: the one-level dispatch (src/execute.rs) ---------------
+    "execute-abx-no-extra": (
+        "execute.rs",
+        "            0xBD => {\n                let address = self.ea_abx();\n                self.op_lda(address);\n                4 + self.take_extra()",
+        "            0xBD => {\n                let address = self.ea_abx();\n                self.op_lda(address);\n                4",
+    ),
+    "execute-wrong-mode": (
+        "execute.rs",
+        "            0x79 => {\n                let address = self.ea_aby();",
+        "            0x79 => {\n                let address = self.ea_abx();",
+    ),
+    "execute-branch-no-extra": (
+        "execute.rs",
+        "            0xD0 => {\n                self.op_bne();\n                2 + self.take_extra()",
+        "            0xD0 => {\n                self.op_bne();\n                2 + self.extra",
+    ),
+    "take-extra-kept": (
+        "core.rs",
+        "        let extra = self.extra;\n        self.extra = 0;\n        extra",
+        "        self.extra",
+    ),
+    "execute-rare-cycles": (
+        "execute.rs",
+        "            0x9B => {\n                let address = self.ea_aby_w();\n                self.op_tas(address);\n                5",
+        "            0x9B => {\n                let address = self.ea_aby_w();\n                self.op_tas(address);\n                6",
+    ),
 }
 
 

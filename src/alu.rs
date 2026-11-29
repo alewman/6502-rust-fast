@@ -16,6 +16,7 @@ use crate::core::{Bus, Mos6502, C, N, NZ, V, Z};
 /// disconnected. In decimal mode the NMOS 6502 sets Z from the binary sum and
 /// N and V from the sum after the low digit is adjusted and before the high
 /// digit is (NMS pp. 73-75), so only C is a decimal flag.
+#[inline]
 pub(crate) fn add(a: u8, value: u8, p: u8, decimal: u8) -> (u8, u8) {
     let (a, value) = (a as u32, value as u32);
     let carry = (p & C) as u32;
@@ -57,6 +58,7 @@ pub(crate) fn add(a: u8, value: u8, p: u8, decimal: u8) -> (u8, u8) {
 ///
 /// `decimal` is as for [`add`]. Every flag comes from the binary difference,
 /// in decimal mode too; only A is adjusted (NMS pp. 76-77).
+#[inline]
 pub(crate) fn subtract(a: u8, value: u8, p: u8, decimal: u8) -> (u8, u8) {
     let (a, value) = (a as i32, value as i32);
     let borrow = 1 - (p & C) as i32;

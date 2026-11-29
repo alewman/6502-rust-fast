@@ -35,6 +35,7 @@ mod control;
 mod core;
 mod cpu;
 mod dispatch;
+mod execute;
 pub mod frame;
 mod loads;
 mod shifts;

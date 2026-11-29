@@ -33,6 +33,9 @@ failed=0
 step() { echo "== $1 ($((SECONDS - began)) s)"; }
 echo "commit $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet HEAD -- src tools bench Cargo.toml || echo ' (dirty)'), reference $(git -C "$REFERENCE" rev-parse --short HEAD 2>/dev/null || echo none)"
 
+step "src/execute.rs is what scripts/gen_execute.py writes from OPCODES"
+python3 "$ROOT/scripts/gen_execute.py" --check || failed=1
+
 step "cargo test (rung 5)"
 nice cargo build -j "$JOBS" --release -q --manifest-path "$ROOT/Cargo.toml"
 nice cargo test -j "$JOBS" --release -q --manifest-path "$ROOT/Cargo.toml" 2>&1 | grep -E "^test result|FAILED|panicked" || failed=1

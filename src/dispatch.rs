@@ -390,6 +390,9 @@ pub const OPCODES: [(Op, Mode, u32); 256] = [
     /* FF */ (Op::Isc, Mode::AbxW, 7),
 ];
 
+// (fast) Kept as 6502-rust has it, so merges stay clean; execute() uses
+// src/execute.rs, generated from OPCODES, instead.
+#[allow(dead_code)]
 impl<T: Bus> Mos6502<T> {
     pub(crate) fn address(&mut self, mode: Mode) -> u16 {
         match mode {

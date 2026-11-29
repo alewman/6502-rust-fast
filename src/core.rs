@@ -134,6 +134,14 @@ impl<T: Bus> Mos6502<T> {
         self.bus.write(address, value, &mut self.frame);
     }
 
+    /// (fast) The cycles a page crossing or a taken branch added, reset to 0.
+    #[inline]
+    pub(crate) fn take_extra(&mut self) -> u32 {
+        let extra = self.extra;
+        self.extra = 0;
+        extra
+    }
+
     // -- fetch -------------------------------------------------------------
 
     #[inline]
