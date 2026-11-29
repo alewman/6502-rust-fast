@@ -36,7 +36,7 @@ remote, the line would be `{ package = "sixfiveohtwo-fast", git = "...", rev = "
 
 ## What changed, and what it measures
 
-Three changes to 6502-rust's code, each one attribute, none of them to behaviour:
+Two changes to 6502-rust's code, both attributes, neither of them to behaviour:
 
 1. `#[inline]` on alu's `add` and `subtract` and the four shifts. They are not generic, so a
    host crate's monomorphised core called them out of line (turbo has no LTO).
