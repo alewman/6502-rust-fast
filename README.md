@@ -12,7 +12,7 @@ either way. The gate (`scripts/ladder.sh`) checks all of it against 6502-rust, a
 6502-rust's own rungs against 6502-python. It is built for famicom-rust-turbo on the New 3DS,
 where the CPU thread is what limits speed.
 
-Local only: no remote. Forked with 6502-rust's history at its main `1a7e134`, whose `src/` is
+Remote: github.com/alewman/6502-rust-fast (private; CI disabled there to save private minutes, the ladder is the gate). Forked with 6502-rust's history at its main `1a7e134`, whose `src/` is
 the same as `71747eb`'s, the revision famicom-rust, -fast and -turbo pin.
 
 ## Using it
