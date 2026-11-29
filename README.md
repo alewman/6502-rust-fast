@@ -1,107 +1,92 @@
-# 6502-rust
+# 6502-rust-fast
 
-A Rust NMOS 6502 core transcribed from
-[6502-python](https://github.com/alewman/6502-python) and proven equivalent
-to it at every processor boundary: boundary kind, cycles, every bus access in
-order, and all of `CPUState`, not merely "passes the functional test at the
-end". It is the CPU of the Rust Atari 2600 board (`a2600-rust`), and carries
-what a Rust NES board needs (the RP2A03, the DMA and stall hooks).
+> **Lineage:** 6502-python → 6502-rust → **6502-rust-fast** → famicom-rust-turbo (candidate) ·
+> fixes start in 6502-python and flow down by merges ·
+> [family charter](https://github.com/alewman/emulator-lineage/blob/main/docs/charter.md)
 
-The crate is `sixfiveohtwo`, the reference's import name (Cargo does not
-allow a package name that starts with a digit).
+The fast tier of [6502-rust](https://github.com/alewman/6502-rust), the family's NMOS 6502 and
+RP2A03 core. Every bus access happens in the same order, on the same cycle, with the same
+values. The frame each bus callback sees is the same, interrupts are taken at the same
+boundaries, and `CpuState` is the same at every boundary, so save states can be exchanged
+either way. The gate (`scripts/ladder.sh`) checks all of it against 6502-rust, and through
+6502-rust's own rungs against 6502-python. It is built for famicom-rust-turbo on the New 3DS,
+where the CPU thread is what limits speed.
 
-```rust
-use sixfiveohtwo::{Bus, Frame, Mos6502};
+Local only: no remote. Forked with 6502-rust's history at its main `1a7e134`, whose `src/` is
+the same as `71747eb`'s, the revision famicom-rust, -fast and -turbo pin.
 
-struct Ram(Vec<u8>);
-impl Bus for Ram {
-    fn read(&mut self, address: u16, _: &mut Frame) -> u8 { self.0[address as usize] }
-    fn write(&mut self, address: u16, value: u8, _: &mut Frame) { self.0[address as usize] = value; }
-}
+## Using it
 
-let mut cpu = Mos6502::new(Ram(vec![0; 0x10000]));
-cpu.frame.request_reset();
-let cycles = cpu.step(); // 7: the start sequence, one bus call per cycle
+Cargo refuses a package name that starts with a digit, so the package is `sixfiveohtwo-fast`.
+That follows the family's `<upstream package>-fast` (z80-rust-fast, m68000-rust-fast), and
+6502-rust's package is `sixfiveohtwo`. The library keeps the crate name `sixfiveohtwo` and
+6502-rust's whole public API, unchanged: `Bus`, `Frame` and its public fields and methods,
+`Part`, `Mos6502` (`new`, `rp2a03`, `step`, the register fields, `ane_constant`,
+`lxa_constant`, `capture_state`, `restore_state`, `halted`), `CpuState`, `PollFields`,
+`OPCODES`, `trace`. A host switches with one line in its `Cargo.toml`, in place of its
+`sixfiveohtwo = { git = ".../6502-rust", ... }`:
+
+```toml
+sixfiveohtwo = { package = "sixfiveohtwo-fast", path = "../6502-rust-fast" }
 ```
 
-Every cycle is one bus call, dummy reads and read-modify-write dummy writes
-included, in the chip's order. Each call also gets the CPU's `Frame`, so a
-device can raise or drop IRQ and NMI during the cycle it happens in, say that
-RDY is stretching a read (`note_stall`), or set `dma_stalled` (SHA, SHX, SHY
-and TAS drop their AND after a stretched cycle N).
+No source changes are needed (`use sixfiveohtwo::{Bus, Frame, Mos6502}` as before). This was
+checked by building famicom-rust-turbo `7796952` with that line, in a scratch clone. With a
+remote, the line would be `{ package = "sixfiveohtwo-fast", git = "...", rev = "..." }`.
 
-## Layout
+## What changed, and what it measures
 
-Each `src/*.rs` file is the transcription of one `sixfiveohtwo/*.py` module,
-with the same handler names, the same 256-entry dispatch table (generated
-from the reference's) and the hardware comments carried over: `frame`
-(`CPUFrame`), `core`, `alu`, `control`, `loads`, `shifts`, `undocumented`,
-`dispatch`, `cpu`, `state`, `trace`. Where Rust forced a difference, the
-module header says so; the one that matters is the bus (a callback cannot
-reach the CPU while the CPU is calling it, so the bus gets `&mut Frame`).
+Three changes to 6502-rust's code, each one attribute, none of them to behaviour:
 
-**The 65xx-family base.** `frame::Frame` and the `frame::Part` trait are the
-reference's `CPUFrame`: the interrupt requests, the poll (sampled at the end
-of an instruction's second-to-last cycle; CLI, SEI and PLP change I after it;
-BRK, interrupt entries and reset do not poll) and `step()`'s skeleton. A core
-for another part (a 65C816, as `65816-python` builds on the Python frame)
-implements `Part`'s four hooks and inherits none of the NMOS handlers;
-`tests/frame_part.rs` does exactly that with a toy part.
+1. `#[inline]` on alu's `add` and `subtract` and the four shifts. They are not generic, so a
+   host crate's monomorphised core called them out of line (turbo has no LTO).
+2. `#[cold]` and `#[inline(never)]` on the three rare sequences (reset, a JAM's idle cycle,
+   interrupt entry). Inlined into `step()`, they made every boundary save their registers.
+   `step()` in turbo's bench shrank from 916 to 315 bytes.
 
-Not transcribed: the reference's debugger, command console and disassembler
-(Python-side tooling). A trace written here carries each instruction's
-address and bytes, and the reference's reader disassembles them.
+(1 and 2 are the whole diff to `src/`.) Tried and removed, with numbers: a one-level 256-arm
+dispatch, `branch()` inlined, and `boundary_interrupt` inlined
+([docs/not-kept.md](docs/not-kept.md)).
 
-## Certification
+The measurements, the gate's counts and the 3DS status are in
+[docs/status.md](docs/status.md).
 
-| What | Version |
-| --- | --- |
-| 6502-python (the reference) | main at `741419a` (the merge of PR #9: tooling hooks; with the DMA and stall hooks of PR #7). The revision a2600-python pins (tag `a2600-rust-pin-1`) |
-| Trace schema | version 1 (6502-python `docs/trace-schema.md`) |
-| SingleStepTests 65x02 | revision `2f6980a2d95757486c7bee24355c360e40e2a224` |
-| Klaus Dormann's tests | functional `6502_functional_test.bin` SHA-256 `fa12bfc7…01953fd`; decimal (amb5l's ca65 port, assembled with cc65 2.19) SHA-256 `b179ca4c…6ca43f` |
-
-Ladder status at this commit, each rung reproduced with the script named on
-Linux x86_64, rustc 1.93.1, PyPy 7.3.20 (Python 3.11):
-
-| Rung | What | Result | Script |
-| --- | --- | --- | --- |
-| 1 | Dormann's functional and decimal tests in lockstep with the reference, first 300,000 boundaries of each, on both parts, every bus access compared | 4 of 4 scenarios `traces are identical` | `rung1.sh` |
-| 2 | SingleStepTests: "6502" on `Mos6502`, "nes6502" on the RP2A03: registers, P (B excluded, as the reference does), RAM, cycles and every bus cycle | `6502: 2560000 passed, 0 failed`; `nes6502: 2560000 passed, 0 failed` | `rung2.sh` |
-| 3 | Dormann natively | functional: trap at `$3469` after 30,646,177 instructions (the reference's count); decimal: trap at `$044B`, ERROR = 0 | `rung3.sh` |
-| 4 | Interrupts, resets, JAM and DMA stalls in lockstep: the hand-assembled interrupt workout under seeded random IRQ/NMI requests between steps and inside bus cycles (two changes in one cycle included), stalled reads with requests in their halted cycles, resets; JAM then reset; SHA/SHX/SHY/TAS with cycle N stretched | 11 of 11 scenarios `traces are identical` (one workout: 1,353 IRQs, 706 NMIs, 11 resets in 20,000 boundaries) | `rung4.sh` |
-| 5 | The frame carries a part that is not the NMOS 6502 | 9 tests pass | `rung5.sh` |
-
-**Seeded faults** (`scripts/seeded_faults.py`): ten one-line faults in the
-poll, the branch's poll, the stall hooks, CLI's delay, NMI hijacking, BRK's
-skipped poll, the DMA AND and decimal flags, each built and run through the
-rungs: **10 caught, 0 missed**. Nine are caught only by the lockstep
-scenarios (SingleStepTests runs one instruction with no interrupts); the
-first run missed one (a request changed twice in one cycle), and rung 4 now
-makes such pairs.
-
-CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy -D
-warnings` and `cargo test` (rung 5), and rungs 1, 3 and 4 with rung 2 on a
-sample of 100 cases an opcode, on every push to main and every pull request.
-
-### Reproducing
+## The gate
 
 ```text
-PYTHON=pypy3 scripts/fetch_6502python.sh       # 6502-python at 741419a into external/, with a venv
-external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_test_vectors.py
-external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_dormann_tests.py   # decimal needs cc65's ca65
-scripts/rung1.sh
-scripts/rung2.sh
-scripts/rung3.sh
-scripts/rung4.sh
-scripts/rung5.sh
-scripts/seeded_faults.py --vectors external/6502-python/tests/6502_test_vectors \
-    --dormann external/6502-python/tests/dormann
+scripts/ladder.sh            # JOBS=6; about 50 s
+scripts/seeded_faults.py     # every fault through every check
+scripts/ab.sh 1a7e134        # the core bench against 6502-rust, three layouts
 ```
 
-`docs/handoff-brief.md` is the brief this was built from.
+`ladder.sh` runs, in order:
+
+- `cargo test`: rung 5, the frame carrying a toy part.
+- Rung 2: SingleStepTests 65x02 on both parts.
+- Rung 3: Dormann natively.
+- Rungs 1 and 4: Dormann and the interrupt, DMA and JAM scenarios in lockstep with 6502-python.
+- `tools/reflock`: both crates in one process, stepped side by side.
+
+`tools/reflock` compares every access (read or write, address, value) and the frame's public
+fields as each callback sees them, since a host may read them. After every step it compares the
+cycles, `CpuState` and the frame. Its cases:
+
+- Dormann's two programs to their traps, on both parts, plain and with RDY stalls and
+  `dma_stalled`.
+- 2,000 random 64 KB programs on either part. A seeded host raises and drops IRQ and NMI inside
+  bus cycles (two changes in one cycle among them), stretches reads with `note_stall` (requests
+  made in the halted cycles), requests and cancels resets, and round-trips the state. It also
+  moves the state into a fresh CPU, each side loading the other side's captured state.
+- 100 runs of the bench's NES-shaped frame loop under the same host.
+
+The reference is 6502-rust `1a7e134` by git, pinned in `tools/reflock/Cargo.lock`.
+
+Fixtures are read from outside the repository. `REFERENCE` is a 6502-python checkout with a
+`.venv` (default `external/6502-python`, then `../6502-rust/external/6502-python`). `VECTORS`
+and `DORMANN` default to that checkout's `tests/`, then `../6502-python/tests/`. Nothing
+third-party is committed.
 
 ## Licence
 
-MIT (see `LICENSE`). Nothing third-party is committed: the vectors and the
-Dormann binaries are fetched by the reference's own scripts.
+MIT (`LICENSE`). Provenance: [docs/provenance.md](docs/provenance.md).
+`docs/handoff-brief.md` is 6502-rust's brief, inherited.

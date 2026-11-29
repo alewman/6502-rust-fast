@@ -1,27 +1,35 @@
 # Provenance
 
-This crate is a transcription of
-[6502-python](https://github.com/alewman/6502-python) at `741419a` (MIT,
-same author), so its core inherits that repository's verdicts
-(6502-python `docs/provenance.md`, audit wave 1, 2026-11-13: every part
-**clean**, no GPL or LGPL code and no emulator source behind the core).
-This file covers only what this repository adds.
+This crate is a fork of [6502-rust](https://github.com/alewman/6502-rust) at main `1a7e134`
+(MIT, same author), with its history. 6502-rust is a transcription of 6502-python `741419a`
+(828b619 after its history rewrite, the same tree). Its `docs/provenance.md` (audit wave 1)
+gives every part a verdict of **clean**: no GPL or LGPL code, and no emulator source behind the
+core. Those verdicts carry over. This file covers what the fork adds or changes.
 
 | Part | From | Licence | Verdict |
 | --- | --- | --- | --- |
-| `src/*.rs` (core, frame, trace) | 6502-python, module by module, with its hardware comments | MIT (same family) | clean (inherited) |
-| `src/bin/sst.rs`, `src/bin/dormann.rs`, `src/bin/trace.rs` | own runners for the reference's oracles | MIT | clean |
-| `conformance/scenarios/*.json`, `scripts/make_scenarios.py` | hand-assembled programs written here | MIT | clean |
-| `scripts/*.py`, `scripts/*.sh` (lockstep, seeded faults, rungs, fetch) | own work; run 6502-python's own reader and fetchers | MIT | clean |
-| `tests/frame_part.rs` (a toy part on the frame) | own work | MIT | clean |
+| `src/*.rs` (inherited) | 6502-rust `1a7e134`. Changes here: `#[inline]` on alu's add and subtract and the four shifts; `#[cold]` and `#[inline(never)]` on the three rare sequences in `cpu.rs` | MIT (same family) | clean (inherited) |
+| `src/bin/bench.rs`, `bench/nes_program.rs` | own work. The NES-shaped program is hand-assembled here | MIT | clean |
+| `tools/reflock` (the lockstep against 6502-rust) | own work; links 6502-rust `1a7e134` by git | MIT | clean |
+| `scripts/ladder.sh`, `ab.sh`, `ab.py`, `seeded_faults.py` | own work, in the shape of famicom-rust-fast's and m68000-rust-fast's (same family). The fault list carries 6502-rust's ten faults | MIT | clean |
+| `scripts/rung*.sh`, `lockstep.py`, `make_scenarios.py`, `reference_trace.py`, `compare_traces.py`, `fetch_6502python.sh`, `conformance/` | 6502-rust, unchanged | MIT | clean (inherited) |
 
-Fixtures: SingleStepTests 65x02 (MIT) and Klaus Dormann's / Bruce Clark's
-tests (GPL-3.0, run as programs) are fetched by the reference's scripts into
-the gitignored `external/`; nothing third-party is committed, in the tree or
-in history (two commits, `76767e4` and `71747eb`).
+The fixtures are the ones 6502-rust uses. SingleStepTests 65x02 is MIT; Klaus Dormann's and
+Bruce Clark's tests are GPL-3.0 and are only run as programs. They are read from outside the
+repository (a 6502-python checkout's `tests/`), and nothing third-party is committed.
 
-Counts: 5 clean, 0 cite, 0 rewrite, 0 unclear. Owed, not a breach: SPDX
-headers on each source file (charter rule 2).
+No emulator source was open while this fork was written. Only the family's own repositories
+were read: 6502-rust, famicom-rust-turbo's board and bench, and the -fast forks' scripts.
 
-`provenance_check.py` was not run: there is no permissive emulator source
-behind this crate to compare against.
+## Author respect
+
+Nothing here comes through a set-aside lineage. 6502-rust's sources are its reference's: MOS's
+manuals, groepaz's NMS, the NESdev wiki and SingleStepTests. None of them is furrtek's or in his
+lineage.
+
+## Owed
+
+SPDX headers on the inherited files (`src/*.rs`, `tests/`, the inherited scripts). 6502-rust's
+provenance.md lists them as owed there too. The header pass belongs upstream and arrives here
+by merge, so that the two trees' texts do not drift apart. Files new in this fork carry the
+header.
