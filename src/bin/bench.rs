@@ -28,7 +28,10 @@ fn cpu_ns() -> u64 {
         Err(_) => {
             // Not Linux: the wall clock.
             use std::time::{SystemTime, UNIX_EPOCH};
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos() as u64
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos() as u64
         }
     }
 }
@@ -195,10 +198,14 @@ fn main() {
     let mut total_check = 0x811C_9DC5u32;
     for name in &workloads {
         let image = match name.as_str() {
-            "functional" => {
-                Some(std::fs::read(format!("{dormann_dir}/bin_files/6502_functional_test.bin")).expect("the functional test"))
-            }
-            "decimal" => Some(std::fs::read(format!("{dormann_dir}/6502_decimal_test.bin")).expect("the decimal test")),
+            "functional" => Some(
+                std::fs::read(format!("{dormann_dir}/bin_files/6502_functional_test.bin"))
+                    .expect("the functional test"),
+            ),
+            "decimal" => Some(
+                std::fs::read(format!("{dormann_dir}/6502_decimal_test.bin"))
+                    .expect("the decimal test"),
+            ),
             "nes" => None,
             other => panic!("unknown workload {other}"),
         };
@@ -221,5 +228,8 @@ fn main() {
             cycles as f64 / (best as f64 / 1e3)
         );
     }
-    println!("total {:.4} s, check {total_check:08X}", total_ns as f64 / 1e9);
+    println!(
+        "total {:.4} s, check {total_check:08X}",
+        total_ns as f64 / 1e9
+    );
 }
