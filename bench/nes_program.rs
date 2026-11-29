@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: MIT
+//! The `nes` workload's program, shared by `src/bin/bench.rs` and the
+//! lockstep tool (`tools/reflock`).
+
+/// A frame loop like an NES game's: a main loop that walks a table with
+/// indexed and indirect loads, adds, compares, shifts and stores, calls a
+/// subroutine and branches; an NMI handler that saves registers, increments
+/// a frame counter and copies a few bytes; an IRQ handler that acknowledges
+/// the device with a write to $4017. Hand-assembled.
+#[rustfmt::skip]
+pub const NES_PROGRAM: &[u8] = &[
+    // $8000 reset: SEI; CLD; LDX #$FF; TXS; LDA #$00; STA $10; STA $11; CLI
+    0x78, 0xD8, 0xA2, 0xFF, 0x9A, 0xA9, 0x00, 0x85, 0x10, 0x85, 0x11, 0x58,
+    // $800C main: LDY #$00
+    0xA0, 0x00,
+    // $800E loop: LDA $0300,Y; CLC; ADC $10; EOR #$5A; STA $0300,Y; ASL A; ROL $12
+    0xB9, 0x00, 0x03, 0x18, 0x65, 0x10, 0x49, 0x5A, 0x99, 0x00, 0x03, 0x0A, 0x26, 0x12,
+    //        LDA ($20),Y; AND #$7F; CMP #$40; BCC +2; INC $13; JSR $8040
+    0xB1, 0x20, 0x29, 0x7F, 0xC9, 0x40, 0x90, 0x02, 0xE6, 0x13, 0x20, 0x40, 0x80,
+    //        INY; BNE loop; INC $11; JMP main
+    0xC8, 0xD0, 0xE2, 0xE6, 0x11, 0x4C, 0x0C, 0x80,
+];
+#[rustfmt::skip]
+pub const NES_SUB: &[u8] = &[
+    // $8040: LDX $13; LDA $0400,X; SBC #$03; STA $0400,X; DEX; STX $14; BIT $15; RTS
+    0xA6, 0x13, 0xBD, 0x00, 0x04, 0xE9, 0x03, 0x9D, 0x00, 0x04, 0xCA, 0x86, 0x14, 0x24, 0x15, 0x60,
+];
+#[rustfmt::skip]
+pub const NES_NMI: &[u8] = &[
+    // $8080: PHA; TXA; PHA; TYA; PHA; INC $10; LDX #$07
+    0x48, 0x8A, 0x48, 0x98, 0x48, 0xE6, 0x10, 0xA2, 0x07,
+    // copy: LDA $0300,X; STA $0200,X; DEX; BPL copy
+    0xBD, 0x00, 0x03, 0x9D, 0x00, 0x02, 0xCA, 0x10, 0xF7,
+    //       PLA; TAY; PLA; TAX; PLA; RTI
+    0x68, 0xA8, 0x68, 0xAA, 0x68, 0x40,
+];
+#[rustfmt::skip]
+pub const NES_IRQ: &[u8] = &[
+    // $80C0: PHA; LDA $16; STA $4017; INC $17; PLA; RTI
+    0x48, 0xA5, 0x16, 0x8D, 0x17, 0x40, 0xE6, 0x17, 0x68, 0x40,
+];
+

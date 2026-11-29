@@ -1,0 +1,21 @@
+[package]
+# The lockstep against 6502-rust itself: both crates in one process, stepped
+# side by side, every bus access, the frame as each callback sees it, every
+# boundary's state and cycles compared. Its own crate (not a workspace
+# member) so the fork's users never resolve the reference.
+name = "reflock"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+# This fork: the working tree.
+fast = { package = "sixfiveohtwo-fast", path = "../.." }
+# The reference: 6502-rust main at the fork point, 1a7e134 (its src/ is
+# 71747eb's, the revision famicom-rust, -fast and -turbo pin).
+reference = { package = "sixfiveohtwo", git = "https://github.com/alewman/6502-rust", rev = "1a7e1343be9e690c16dc58e6712b8c1184345a9c" }
+
+[profile.release]
+debug = 1
+overflow-checks = true

@@ -1,14 +1,22 @@
 [package]
-# The repository is 6502-rust; Cargo does not allow a package name that starts
-# with a digit, so the crate takes the reference's import name.
-name = "sixfiveohtwo"
+# The repository is 6502-rust-fast, the speed fork of 6502-rust (package
+# `sixfiveohtwo`). Cargo does not allow a package name that starts with a
+# digit, so the package is the family's `<upstream package>-fast`
+# (z80-rust-fast, m68000-rust-fast): `sixfiveohtwo-fast`. The library keeps
+# 6502-rust's crate name, so a host written for 6502-rust compiles against
+# this fork unchanged (`use sixfiveohtwo::{Bus, Frame, Mos6502}`) and switches
+# with one line:
+#   sixfiveohtwo = { package = "sixfiveohtwo-fast", path = "../6502-rust-fast" }
+name = "sixfiveohtwo-fast"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "A Rust NMOS 6502 core transcribed from, and proven equivalent to, 6502-python"
+description = "The speed fork of 6502-rust: an NMOS 6502 core whose every bus cycle is identical to 6502-rust's"
 license = "MIT"
-repository = "https://github.com/alewman/6502-rust"
 publish = false
+
+[lib]
+name = "sixfiveohtwo"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
