@@ -22,16 +22,25 @@ impl<T: Bus> Part for Mos6502<T> {
         self.p
     }
 
+    // (fast) The three rare sequences are kept out of step()'s body, so the
+    // usual boundary (no reset, not halted, no interrupt) pays for none of
+    // their registers.
+    #[cold]
+    #[inline(never)]
     fn accept_reset(&mut self) -> u32 {
         self.reset_sequence()
     }
 
+    #[cold]
+    #[inline(never)]
     fn halted_cycle(&mut self) -> u32 {
         // JAM has stopped the processor: it reads $FFFF every cycle until reset.
         self.read(0xFFFF);
         1
     }
 
+    #[cold]
+    #[inline(never)]
     fn enter_interrupt(&mut self, kind: u8) -> u32 {
         self.enter_interrupt_sequence(kind)
     }
