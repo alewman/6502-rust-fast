@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Status and build record
 
 What was measured, with the command, the count, the commit and the date. All runs were on

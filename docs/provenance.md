@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Provenance
 
 This crate is a fork of [6502-rust](https://github.com/alewman/6502-rust) at main `1a7e134`
@@ -20,6 +21,9 @@ repository (a 6502-python checkout's `tests/`), and nothing third-party is commi
 
 No emulator source was open while this fork was written. Only the family's own repositories
 were read: 6502-rust, famicom-rust-turbo's board and bench, and the -fast forks' scripts.
+
+SPDX headers (`SPDX-License-Identifier: MIT`) are on every source, script, workflow and
+Markdown file: 6502-rust's since its c1d07d6 (merged here), the fork's own since it began.
 
 ## Author respect
 

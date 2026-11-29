@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Tried and not kept
 
 Each was measured with `scripts/ab.sh` (the core bench, alternating best of 10, CPU 12, on the

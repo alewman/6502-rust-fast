@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # 6502-rust-fast
 
 > **Lineage:** 6502-python → 6502-rust → **6502-rust-fast** → famicom-rust-turbo (candidate) ·
