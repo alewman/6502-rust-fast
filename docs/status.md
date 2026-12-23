@@ -38,18 +38,26 @@ builds and passes what can be run in seconds.
 | Rung 2's binary, a sample | `target/release/sst VECTORS --limit 100` | 25,600 passed of 25,600 on each set |
 | The README's example | built against this tree in a new crate | runs, assertions hold |
 
+## The ladder again, 2026-12-22
+
+`scripts/ladder.sh` (without `--faults`) on the change that names the reference as `828b619`
+in `src/lib.rs`'s crate comment, the child of `a045e83`; nothing else in `src/` or `tests/`
+has changed since `c1d07d6`. Green (rustc 1.99.1, PyPy 3.11, one job at a time, 9 minutes):
+fmt and clippy clean; tests 9 and the doc test 1; rung 1, 4 of 4; rung 2, 2,560,000 passed on
+each part, 0 failed; rung 3, the two traps of the table above; rung 4, 11 of 11; rung 5, 9.
+The seeded faults were not rerun.
+
 ## Upstream and downstream
 
 - 6502-python's main is six commits past `828b619` (to `e434b65`, 2026-12-07): licence
   headers, documents and a fetch script. Nothing in its `src/` changed behaviour, so there
   is nothing to transcribe.
-- 6502-rust-fast forked at `1a7e134` and has merged up to `c1d07d6`. It has not merged
-  `17a4c92` (`scripts/ladder.sh`); the fork has its own script of that name, so that merge
-  will need a hand.
+- 6502-rust-fast forked at `1a7e134` and has merged up to the commit that wrote this line
+  (2026-12-22). `scripts/ladder.sh` and the pages it words for itself (README, this one,
+  provenance) stay its own at a merge.
 - Boards pin this crate by revision: famicom-rust and famicom-rust-fast pin `71747eb`,
   whose `src/` is the same as today's except for the licence header lines.
 
 ## Owed
 
-- `src/lib.rs`'s crate comment still names the reference as `741419a`; the commit is
-  `828b619` since the reference's history rewrite (same tree).
+Nothing known.
