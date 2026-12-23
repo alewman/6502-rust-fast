@@ -1,95 +1,125 @@
 <!-- SPDX-License-Identifier: MIT -->
 # 6502-rust-fast
 
-> **Lineage:** 6502-python → 6502-rust → **6502-rust-fast** → famicom-rust-turbo (candidate) ·
+> **Lineage:** 6502-python → 6502-rust → **6502-rust-fast** → famicom-rust-turbo ·
 > fixes start in 6502-python and flow down by merges ·
 > [family charter](https://github.com/alewman/emulator-lineage/blob/main/docs/charter.md)
 
-The fast tier of [6502-rust](https://github.com/alewman/6502-rust), the family's NMOS 6502 and
-RP2A03 core. Every bus access happens in the same order, on the same cycle, with the same
-values. The frame each bus callback sees is the same, interrupts are taken at the same
-boundaries, and `CpuState` is the same at every boundary, so save states can be exchanged
-either way. The gate (`scripts/ladder.sh`) checks all of it against 6502-rust, and through
-6502-rust's own rungs against 6502-python. It is built for famicom-rust-turbo on the New 3DS,
-where the CPU thread is what limits speed.
+The MOS 6502 is the 8-bit processor of the Apple II and the Atari 2600 and, with its decimal
+mode disconnected, of the NES. This repository is the speed fork of
+[6502-rust](https://github.com/alewman/6502-rust), the family's Rust 6502: the same code with
+two small changes that make it faster, and a check that those changes alter nothing a host
+can see. It keeps 6502-rust's crate name and whole public API, so a program switches to it
+with one line in `Cargo.toml`.
 
-Remote: github.com/alewman/6502-rust-fast (public since 2026-11-29); `scripts/ladder.sh` is the gate. Forked with 6502-rust's history at its main `1a7e134`, whose `src/` is
-the same as `71747eb`'s, the revision famicom-rust, -fast and -turbo pin.
+**Choose this repository** only if the 6502 core is a measurable part of your program's time
+on a small processor; it was made for an NES emulator on the New Nintendo 3DS. Otherwise use
+6502-rust, which behaves identically and is the simpler thing to depend on. To learn the
+chip, read [6502-python](https://github.com/alewman/6502-python).
 
-## Using it
+## What works, and what does not
 
-Cargo refuses a package name that starts with a digit, so the package is `sixfiveohtwo-fast`.
-That follows the family's `<upstream package>-fast` (z80-rust-fast, m68000-rust-fast), and
-6502-rust's package is `sixfiveohtwo`. The library keeps the crate name `sixfiveohtwo` and
-6502-rust's whole public API, unchanged: `Bus`, `Frame` and its public fields and methods,
-`Part`, `Mos6502` (`new`, `rp2a03`, `step`, the register fields, `ane_constant`,
-`lxa_constant`, `capture_state`, `restore_state`, `halted`), `CpuState`, `PollFields`,
-`OPCODES`, `trace`. A host switches with one line in its `Cargo.toml`, in place of its
-`sixfiveohtwo = { git = ".../6502-rust", ... }`:
+Everything 6502-rust does, identically: all 256 NMOS opcodes, decimal mode, reset, IRQ and
+NMI timing, every bus cycle, the NES's RP2A03, and saved states that load in either crate.
+The speed gain is modest and depends on where it runs. On its own benchmark it is 1.13 to
+1.21 times as fast as 6502-rust, on each of three code layouts. Inside the NES emulator it
+was built for (famicom-rust-turbo), a desktop x86 processor shows no measurable change, and
+the New 3DS runs about 1% faster (six runs of six), because the CPU core is a small share of
+that emulator's time. Three other optimisations were tried, measured and removed
+([docs/not-kept.md](docs/not-kept.md)). What is not known: like 6502-rust, this adds no
+evidence about the real chip; it is checked against 6502-rust and 6502-python only. Whether
+a one-level dispatch would pay on the 3DS itself is an untested guess (not-kept.md). The
+crate is version 0.1.0 and not on crates.io.
+
+## A short example
 
 ```toml
-sixfiveohtwo = { package = "sixfiveohtwo-fast", path = "../6502-rust-fast" }
+[dependencies]
+sixfiveohtwo = { package = "sixfiveohtwo-fast", git = "https://github.com/alewman/6502-rust-fast" }
 ```
 
-No source changes are needed (`use sixfiveohtwo::{Bus, Frame, Mos6502}` as before). This was
-checked by building famicom-rust-turbo `7796952` with that line, in a scratch clone. With a
-remote, the line would be `{ package = "sixfiveohtwo-fast", git = "...", rev = "..." }`.
+```rust
+use sixfiveohtwo::{Bus, Frame, Mos6502};
 
-## What changed, and what it measures
+struct Ram(Vec<u8>);
+impl Bus for Ram {
+    fn read(&mut self, address: u16, _: &mut Frame) -> u8 {
+        self.0[address as usize]
+    }
+    fn write(&mut self, address: u16, value: u8, _: &mut Frame) {
+        self.0[address as usize] = value;
+    }
+}
 
-Two changes to 6502-rust's code, both attributes, neither of them to behaviour:
+fn main() {
+    let mut ram = Ram(vec![0; 0x10000]);
+    ram.0[0x0200..0x0203].copy_from_slice(&[0xA9, 0x2A, 0xE8]); // LDA #$2A; INX
+    let mut cpu = Mos6502::new(ram);
+    cpu.pc = 0x0200;
+    assert_eq!(cpu.step(), 2); // one instruction; returns the cycles it took
+    assert_eq!(cpu.step(), 2);
+    assert_eq!((cpu.a, cpu.x), (0x2A, 1));
+}
+```
 
-1. `#[inline]` on alu's `add` and `subtract` and the four shifts. They are not generic, so a
-   host crate's monomorphised core called them out of line (turbo has no LTO).
-2. `#[cold]` and `#[inline(never)]` on the three rare sequences (reset, a JAM's idle cycle,
-   interrupt entry). Inlined into `step()`, they made every boundary save their registers.
-   `step()` in turbo's bench shrank from 916 to 315 bytes.
+The source is the same as for 6502-rust; only the `Cargo.toml` line differs. (The package is
+`sixfiveohtwo-fast` and the library inside it is still `sixfiveohtwo`.) Rust 1.85 or newer.
 
-(1 and 2 are the whole diff to `src/`.) Tried and removed, with numbers: a one-level 256-arm
-dispatch, `branch()` inlined, and `boundary_interrupt` inlined
-([docs/not-kept.md](docs/not-kept.md)).
+## How it is tested, and what each test proves
 
-What it pays: on the New 3DS, turbo `5b29353` runs about 1% faster with it (six of six runs,
-Super Tilt Bro, SMB and SMB3, one thread and threaded; measured on the device by the gaming PC);
-on x86 the change is within noise. The core is a small share of turbo's CPU thread on both.
-The measurements, the gate's counts and the 3DS runs are in [docs/status.md](docs/status.md).
+A speed fork has two things to prove: that it behaves exactly as its parent, and that it is
+faster where that matters.
 
-## The gate
+| Check | What runs | Passing shows |
+| --- | --- | --- |
+| Side by side with 6502-rust (`tools/reflock`) | both crates in one process: Dormann's test programs, 2,000 random programs and an NES-shaped loop, with random interrupts, stretched reads, resets and state swaps | 2,108 of 2,108 cases identical over 270 million steps and 946 million bus accesses: same accesses, same cycles, same state after every step |
+| 6502-rust's own rungs 1 to 5, run on this code | the test programs and the corpus 6502-rust passes, alone and side by side with 6502-python | the same counts as 6502-rust: 2,560,000 of 2,560,000 corpus cases a set, 4 of 4 and 11 of 11 side-by-side scenarios |
+| Seeded faults | 13 one-line faults put into the code one at a time | 13 of 13 caught: the checks can fail |
+| Speed, three code layouts (`scripts/ab.sh`) | each side built three ways, timed in alternation | a change is kept only if it wins on every layout; a single build can win by luck of where the linker puts code |
+| Speed on the target | the NES emulator on a New 3DS, with and without this fork | about 1% (0.5% to 1.6%), measured on the device |
 
-```text
-scripts/ladder.sh            # JOBS=6; about 50 s
+The identity checks were last run in full at `6014994` on 2026-11-28; `src/` has changed
+since only by licence header lines and the formatting of the benchmark.
+[docs/status.md](docs/status.md) has every command, count and timing table;
+[docs/fast.md](docs/fast.md) describes the two changes and the side-by-side cases.
+
+```console
+cargo test --release         # 6502-rust's rung 5 and the doc test: seconds, needs nothing else
+scripts/ladder.sh            # the whole gate; about 50 s with JOBS=6
 scripts/seeded_faults.py     # every fault through every check
-scripts/ab.sh 1a7e134        # the core bench against 6502-rust, three layouts
+scripts/ab.sh 1a7e134        # the benchmark against 6502-rust, three layouts
 ```
 
-`ladder.sh` runs, in order:
+The gate needs a 6502-python checkout with its test files fetched; `docs/fast.md` says
+where it looks.
 
-- `cargo test`: rung 5, the frame carrying a toy part.
-- Rung 2: SingleStepTests 65x02 on both parts.
-- Rung 3: Dormann natively.
-- Rungs 1 and 4: Dormann and the interrupt, DMA and JAM scenarios in lockstep with 6502-python.
-- `tools/reflock`: both crates in one process, stepped side by side.
+## Where it sits in the family
 
-`tools/reflock` compares every access (read or write, address, value) and the frame's public
-fields as each callback sees them, since a host may read them. After every step it compares the
-cycles, `CpuState` and the frame. Its cases:
+This is one of a family of emulators that keeps three versions of each part. The Python one
+is the specification, where hardware behaviour is defined and corrected; the Rust one
+transcribes it line by line and must match it on every bus cycle; the fast one (this) may
+optimise freely but must not change a cycle, and must show a speed gain on every code layout
+it is measured on. A wrong behaviour found here is reported to 6502-python, fixed there, and
+arrives here by merging 6502-rust. This fork was made from 6502-rust `1a7e134`.
+[famicom-rust-turbo](https://github.com/alewman/famicom-rust-turbo), the family's NES
+emulator for weak devices, depends on it at a fixed revision.
 
-- Dormann's two programs to their traps, on both parts, plain and with RDY stalls and
-  `dma_stalled`.
-- 2,000 random 64 KB programs on either part. A seeded host raises and drops IRQ and NMI inside
-  bus cycles (two changes in one cycle among them), stretches reads with `note_stall` (requests
-  made in the halted cycles), requests and cancels resets, and round-trips the state. It also
-  moves the state into a fresh CPU, each side loading the other side's captured state.
-- 100 runs of the bench's NES-shaped frame loop under the same host.
+## More to read
 
-The reference is 6502-rust `1a7e134` by git, pinned in `tools/reflock/Cargo.lock`.
+- [docs/fast.md](docs/fast.md): the changes, the naming, the side-by-side cases, the fixtures.
+- [docs/status.md](docs/status.md): the gate's counts, the timing tables, the 3DS runs.
+- [docs/not-kept.md](docs/not-kept.md): what was tried and removed, with numbers.
+- [docs/provenance.md](docs/provenance.md): where everything came from.
+- [docs/handoff-brief.md](docs/handoff-brief.md): 6502-rust's original brief (history).
 
-Fixtures are read from outside the repository. `REFERENCE` is a 6502-python checkout with a
-`.venv` (default `external/6502-python`, then `../6502-rust/external/6502-python`). `VECTORS`
-and `DORMANN` default to that checkout's `tests/`, then `../6502-python/tests/`. Nothing
-third-party is committed.
+## Licence and credits
 
-## Licence
+MIT; see [LICENSE](LICENSE). Nothing from outside is committed here: the corpus and the test
+programs are read from a 6502-python checkout.
 
-MIT (`LICENSE`). Provenance: [docs/provenance.md](docs/provenance.md).
-`docs/handoff-brief.md` is 6502-rust's brief, inherited.
+The behaviour is 6502-python's, by way of 6502-rust, and so are its sources: MOS's manuals,
+groepaz's *No More Secrets*, the NESdev wiki and the Breaks wiki. The checks are Klaus
+Dormann's functional test and Bruce Clark's decimal test in amb5l's ca65 port (GPL-3.0: run
+as programs, never copied or redistributed) and Thomas Harte's SingleStepTests 65x02 (MIT).
+No emulator's source code informed the core; [docs/provenance.md](docs/provenance.md) has the
+record.
