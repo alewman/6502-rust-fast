@@ -81,8 +81,8 @@ faster where that matters.
 | Speed, three code layouts (`scripts/ab.sh`) | each side built three ways, timed in alternation | a change is kept only if it wins on every layout; a single build can win by luck of where the linker puts code |
 | Speed on the target | the NES emulator on a New 3DS, with and without this fork | about 1% (0.5% to 1.6%), measured on the device |
 
-The identity checks were last run in full at `6014994` on 2026-11-28; `src/` has changed
-since only by licence header lines and the formatting of the benchmark.
+The identity checks were last run in full on 2026-12-22, the timings on 2026-11-28; `src/` has
+changed in between only in comments and the formatting of the benchmark.
 [docs/status.md](docs/status.md) has every command, count and timing table;
 [docs/fast.md](docs/fast.md) describes the two changes and the side-by-side cases.
 

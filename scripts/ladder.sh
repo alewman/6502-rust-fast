@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # The fork's gate: every kept change passes all of it. In order:
+#   cargo fmt --check and cargo clippy --release --all-targets -D warnings, with the
+#     rustup stable toolchain, as CI runs them;
 #   cargo test (rung 5, the frame carrying a toy part, and the doc tests);
 #   rung 2, SingleStepTests 65x02 on both parts, every case (2,560,000 each);
 #   rung 3, Dormann's functional and decimal tests natively;
@@ -10,6 +12,7 @@
 #     parts, plain and stalled, to the traps; random programs and the NES-shaped
 #     loop under random interrupts, stalls, resets and state round trips; every
 #     bus access, the frame each callback sees, every boundary's state and cycles.
+# --faults then runs scripts/seeded_faults.py, which must catch every fault.
 # Where things are (defaults: this checkout's external/, then the siblings
 # 6502-rust and 6502-python):
 #   REFERENCE  a 6502-python checkout with a .venv (scripts/fetch_6502python.sh)
@@ -17,7 +20,15 @@
 #   DORMANN    the Dormann binaries (bin_files/6502_functional_test.bin, 6502_decimal_test.bin)
 # JOBS (default 4) runs that many at a time, under nice.
 # SKIP_PYTHON=1 leaves out rungs 1 and 4 (and then this is not the whole ladder).
+# Usage: scripts/ladder.sh [--faults]
 set -euo pipefail
+FAULTS=0
+for arg in "$@"; do
+    case $arg in
+        --faults) FAULTS=1 ;;
+        *) echo "usage: scripts/ladder.sh [--faults]" >&2; exit 2 ;;
+    esac
+done
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 UP=$(dirname "$ROOT")
 JOBS=${JOBS:-4}
@@ -32,6 +43,12 @@ began=$SECONDS
 failed=0
 step() { echo "== $1 ($((SECONDS - began)) s)"; }
 echo "commit $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet HEAD -- src tools bench Cargo.toml || echo ' (dirty)'), reference $(git -C "$REFERENCE" rev-parse --short HEAD 2>/dev/null || echo none)"
+
+step "cargo fmt --check, cargo clippy -D warnings"
+STABLE_BIN="$(rustup run stable rustc --print sysroot)/bin"
+PATH="$STABLE_BIN:$PATH" nice cargo fmt --manifest-path "$ROOT/Cargo.toml" --check || failed=1
+PATH="$STABLE_BIN:$PATH" nice cargo clippy -j "$JOBS" -q --release --all-targets \
+    --manifest-path "$ROOT/Cargo.toml" -- -D warnings || failed=1
 
 step "cargo test (rung 5)"
 nice cargo build -j "$JOBS" --release -q --manifest-path "$ROOT/Cargo.toml"
@@ -62,6 +79,12 @@ if nice "$ROOT/tools/reflock/target/release/reflock" --jobs "$JOBS" --dormann "$
 else
     grep -v ": identical" "$ROOT/external/ladder-reflock.log" | head -20
     failed=1
+fi
+
+if [ "$FAULTS" = 1 ]; then
+    step "seeded faults"
+    REFERENCE=$REFERENCE VECTORS=$VECTORS DORMANN=$DORMANN \
+        nice python3 "$ROOT/scripts/seeded_faults.py" --jobs "$JOBS" || failed=1
 fi
 
 step "done"
