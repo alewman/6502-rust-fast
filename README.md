@@ -19,17 +19,20 @@ chip, read [6502-python](https://github.com/alewman/6502-python).
 
 ## What works, and what does not
 
-Everything 6502-rust does, identically: all 256 NMOS opcodes, decimal mode, reset, IRQ and
-NMI timing, every bus cycle, the NES's RP2A03, and saved states that load in either crate.
-The speed gain is modest and depends on where it runs. On its own benchmark it is 1.13 to
-1.21 times as fast as 6502-rust, on each of three code layouts. Inside the NES emulator it
-was built for (famicom-rust-turbo), a desktop x86 processor shows no measurable change, and
-the New 3DS runs about 1% faster (six runs of six), because the CPU core is a small share of
-that emulator's time. Three other optimisations were tried, measured and removed
-([docs/not-kept.md](docs/not-kept.md)). What is not known: like 6502-rust, this adds no
-evidence about the real chip; it is checked against 6502-rust and 6502-python only. Whether
-a one-level dispatch would pay on the 3DS itself is an untested guess (not-kept.md). The
-crate is version 0.1.0 and not on crates.io.
+**Works.** Everything 6502-rust does, identically: all 256 NMOS opcodes, decimal mode, reset,
+IRQ and NMI timing, every bus cycle, the NES's RP2A03, and saved states that load in either
+crate. The speed gain is modest and depends on where it runs. On its own benchmark it is 1.13
+to 1.21 times as fast as 6502-rust, on each of three code layouts.
+
+**Not here.** A gain everywhere: inside the NES emulator it was built for
+(famicom-rust-turbo), a desktop x86 processor shows no measurable change, and the New 3DS
+runs about 1% faster (six runs of six), because the CPU core is a small share of that
+emulator's time. Three other optimisations were tried, measured and removed
+([docs/not-kept.md](docs/not-kept.md)). The crate is version 0.1.0 and not on crates.io.
+
+**Not known.** Like 6502-rust, this adds no evidence about the real chip; it is checked
+against 6502-rust and 6502-python only. Whether a one-level dispatch would pay on the 3DS
+itself is an untested guess (not-kept.md).
 
 ## A short example
 
