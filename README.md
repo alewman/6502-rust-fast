@@ -19,16 +19,20 @@ survives a compiled language unchanged. To learn the chip or debug a 6502 progra
 
 ## What works, and what does not
 
-Everything the reference's core has: all 256 NMOS opcodes (151 documented, 105 not), decimal
-mode, reset, IRQ and NMI with the chip's timing, every bus cycle including the "dummy" reads
-and writes, the NES's RP2A03, state capture and restore, and the reference's trace format.
-Not here: the reference's debugger, console and disassembler (a trace written here can be
-read by the reference's tools), and the chips the reference does not cover either (65C02,
-65816, the 6510's port, the RDY and SO pins as pins). What is not known: this repository adds
-no evidence about the real chip. Every check below compares it with 6502-python or runs the
-same test programs, so it is as right as the reference and no more; the reference's README
-says what that rests on (no check there was captured from a real chip). The crate is version
-0.1.0 and is not on crates.io; depend on it by git revision.
+**Works.** Everything the reference's core has: all 256 NMOS opcodes (151 documented, 105
+not), decimal mode, reset, IRQ and NMI with the chip's timing, and every bus cycle including
+the "dummy" reads and writes. Also the NES's RP2A03, state capture and restore, and the
+reference's trace format.
+
+**Not here.** The reference's debugger, console and disassembler (a trace written here can
+be read by the reference's tools), and the chips the reference does not cover either (65C02,
+65816, the 6510's port, the RDY and SO pins as pins). The crate is version 0.1.0 and is not
+on crates.io; depend on it by git revision.
+
+**Not known.** This repository adds no evidence about the real chip. Every check below
+compares it with 6502-python or runs the same test programs, so it is as right as the
+reference and no more. The reference's README says what that rests on (no check there was
+captured from a real chip).
 
 ## A short example
 
