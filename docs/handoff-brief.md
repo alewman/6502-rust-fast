@@ -2,8 +2,8 @@
 # Handoff brief: 6502-rust
 
 > **History.** This is the brief the crate was built from in November 2026, kept as it was
-> written. The current state is in [../README.md](../README.md), [status.md](status.md) and
-> [validation.md](validation.md); where they differ from this brief, they are right.
+> written. The current state is in [../README.md](../README.md) and [status.md](status.md);
+> where they differ from this brief, they are right.
 
 ## The request
 
