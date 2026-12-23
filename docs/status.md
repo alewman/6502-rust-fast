@@ -8,7 +8,7 @@ its gate compares is in [fast.md](fast.md).
 
 ## Now (2026-12-22)
 
-- Main is `c89a11a`. The gate and the timings below were measured at `6014994` and have not
+- Main's code is `c89a11a`'s; the commits after it change documents only. The gate and the timings below were measured at `6014994` and have not
   been rerun since. From `6014994` to `c89a11a`, `src/`, `tools/` and `tests/` changed only
   by licence header lines (merged from 6502-rust `c1d07d6`) and by `cargo fmt` on
   `src/bin/bench.rs`.
