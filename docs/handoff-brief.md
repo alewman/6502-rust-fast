@@ -1,9 +1,13 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Handoff brief: 6502-rust
 
+> **History.** This is the brief the crate was built from in November 2026, kept as it was
+> written. The current state is in [../README.md](../README.md) and [status.md](status.md);
+> where they differ from this brief, they are right.
+
 ## The request
 
-Aubrey, 2026-11-07, after a2600-python's seven milestones: build the Rust
+The author, 2026-11-07, after a2600-python's seven milestones: build the Rust
 version of the Atari 2600 board, then its fast fork. The 2600 needs a Rust
 6502 core first, and none exists. Decisions given: both `6502-rust` and
 `a2600-rust` are **public**; the core **includes the 65xx-family base class**
@@ -82,4 +86,4 @@ and pull requests, concurrency cancel).
   binaries are fetched by script).
 - `nice`, at most about 16 processes on the shared machine.
 - Commit trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-  Push when Aubrey asks; the repository is public once created.
+  Push when the author asks; the repository is public once created.

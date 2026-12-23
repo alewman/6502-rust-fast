@@ -33,7 +33,7 @@ lineage.
 
 ## Owed
 
-SPDX headers on the inherited files (`src/*.rs`, `tests/`, the inherited scripts). 6502-rust's
-provenance.md lists them as owed there too. The header pass belongs upstream and arrives here
-by merge, so that the two trees' texts do not drift apart. Files new in this fork carry the
-header.
+Nothing. The SPDX headers on the inherited files (`src/*.rs`, `tests/`, the inherited
+scripts) were owed when this file was written; the header pass was made upstream (6502-rust
+`c1d07d6`) and arrived here by merge (`1becac5`), so that the two trees' texts do not drift
+apart. Files new in this fork have carried the header from the start.
