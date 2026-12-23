@@ -8,19 +8,22 @@ its gate compares is in [fast.md](fast.md).
 
 ## Now (2026-12-22)
 
-- Main is `c89a11a`. The gate and the timings below were measured at `6014994` and have not
-  been rerun since. From `6014994` to `c89a11a`, `src/`, `tools/` and `tests/` changed only
-  by licence header lines (merged from 6502-rust `c1d07d6`) and by `cargo fmt` on
-  `src/bin/bench.rs`.
+- The whole gate was rerun on 2026-12-22 on the merge of 6502-rust `d519125`
+  (`scripts/ladder.sh --faults`, reference 6502-python `828b619`): format and clippy clean,
+  every count in the table below the same, and 13 of 13 seeded faults caught. The timings
+  below were measured at `6014994` and have not been rerun since. From `6014994` to the merge,
+  `src/`, `tools/` and `tests/` changed only by licence header lines (merged from 6502-rust
+  `c1d07d6`), by `cargo fmt` on `src/bin/bench.rs` and by that one word of a comment.
 - Quick checks at `c89a11a` on 2026-12-22 (rustc 1.93.1), not the gate: `cargo test
   --release` 9 of 9 and the doc test 1 of 1; `target/release/dormann` functional trap at
   $3469 after 30,646,177 instructions, decimal trap at $044B with ERROR = 0; the README's
   example built against this tree in a new crate, assertions hold.
 - famicom-rust-turbo pins this fork by git revision (`c89a11a`), and has pinned it since
   2026-11-28.
-- 6502-rust's main is two commits ahead of the last merge (`c1d07d6`): `17a4c92` adds a
-  `scripts/ladder.sh` there, and this fork has its own script of that name, so the next
-  merge needs a hand. Neither commit touches `src/`.
+- 6502-rust is merged up to `d519125` (2026-12-22): one word of `src/lib.rs`'s comment and
+  documents. The merge brought `17a4c92`'s `scripts/ladder.sh`, which collides with this
+  fork's: the fork's is kept, and has taken in the three things only the parent's did (the
+  format check, clippy, and `--faults`). README, this page and provenance also stay the fork's.
 
 ## The record of 2026-11-28
 

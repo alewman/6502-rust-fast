@@ -57,12 +57,14 @@ share of turbo's CPU thread on both.
 
 ```text
 scripts/ladder.sh            # JOBS=6: about 50 s (the default is JOBS=4)
+scripts/ladder.sh --faults   # the same, then the seeded faults
 scripts/seeded_faults.py     # every fault through every check
 scripts/ab.sh 1a7e134        # the core bench against 6502-rust, three layouts
 ```
 
 `ladder.sh` runs, in order:
 
+- `cargo fmt --check` and clippy `-D warnings`, on the rustup stable toolchain.
 - `cargo test`: rung 5, the frame carrying a toy part.
 - Rung 2: SingleStepTests 65x02 on both parts.
 - Rung 3: Dormann natively.
