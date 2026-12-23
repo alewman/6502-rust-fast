@@ -2,8 +2,9 @@
 # Provenance
 
 This crate is a transcription of
-[6502-python](https://github.com/alewman/6502-python) at `741419a` (MIT,
-same author), so its core inherits that repository's verdicts
+[6502-python](https://github.com/alewman/6502-python) at `741419a` (named
+`828b619` since that repository's history rewrite of 2026-11-21, the same
+tree; MIT, same author), so its core inherits that repository's verdicts
 (6502-python `docs/provenance.md`, audit wave 1, 2026-11-13: every part
 **clean**, no GPL or LGPL code and no emulator source behind the core).
 This file covers only what this repository adds.
@@ -19,7 +20,8 @@ This file covers only what this repository adds.
 Fixtures: SingleStepTests 65x02 (MIT) and Klaus Dormann's / Bruce Clark's
 tests (GPL-3.0, run as programs) are fetched by the reference's scripts into
 the gitignored `external/`; nothing third-party is committed, in the tree or
-in history (two commits, `76767e4` and `71747eb`).
+in history (two commits when audited, `76767e4` and `71747eb`; the names of
+every file added since were checked on 2026-12-22, and none is third-party).
 
 Counts: 5 clean, 0 cite, 0 rewrite, 0 unclear. SPDX headers
 (`SPDX-License-Identifier: MIT`) on every source, script, workflow and Markdown
