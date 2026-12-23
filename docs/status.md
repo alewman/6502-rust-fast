@@ -1,9 +1,32 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Status and build record
 
-What was measured, with the command, the count, the commit and the date. All runs were on
-2026-11-28, on the Linux machine (i9-13900K, shared, load 6 to 10), rustc 1.93.1, PyPy
-7.3.20. Speed was timed on P-core CPU 12 (and CPUs 10 and 12 for turbo's PPU worker).
+What was measured, with the command, the count, the commit and the date. This repository is
+the fast tier (`x-rust-fast`) of 6502-rust. Every identity count below is fidelity to
+6502-rust and 6502-python; none is evidence about the chip. What the fork changes and what
+its gate compares is in [fast.md](fast.md).
+
+## Now (2026-12-22)
+
+- Main is `c89a11a`. The gate and the timings below were measured at `6014994` and have not
+  been rerun since. From `6014994` to `c89a11a`, `src/`, `tools/` and `tests/` changed only
+  by licence header lines (merged from 6502-rust `c1d07d6`) and by `cargo fmt` on
+  `src/bin/bench.rs`.
+- Quick checks at `c89a11a` on 2026-12-22 (rustc 1.93.1), not the gate: `cargo test
+  --release` 9 of 9 and the doc test 1 of 1; `target/release/dormann` functional trap at
+  $3469 after 30,646,177 instructions, decimal trap at $044B with ERROR = 0; the README's
+  example built against this tree in a new crate, assertions hold.
+- famicom-rust-turbo pins this fork by git revision (`c89a11a`), and has pinned it since
+  2026-11-28.
+- 6502-rust's main is two commits ahead of the last merge (`c1d07d6`): `17a4c92` adds a
+  `scripts/ladder.sh` there, and this fork has its own script of that name, so the next
+  merge needs a hand. Neither commit touches `src/`.
+
+## The record of 2026-11-28
+
+All runs below were on 2026-11-28, on the Linux machine (i9-13900K, shared, load 6 to 10),
+rustc 1.93.1, PyPy 7.3.20. Speed was timed on P-core CPU 12 (and CPUs 10 and 12 for turbo's
+PPU worker).
 
 ## The gate (`scripts/ladder.sh`, JOBS=6, about 50 s), at `6014994`
 
@@ -80,18 +103,18 @@ floor.
 
 - **Not built here.** This machine has no 3DS toolchain: no devkitARM, no `rust-src` for
   `-Zbuild-std` (the rustup nightly is 1.78 with x86_64 std only), and no 32-bit ARM target
-  installed (stable has aarch64 and wasm32 only). A build needs the gaming PC's setup, as
-  famicom-3ds is built now.
+  installed (stable has aarch64 and wasm32 only). A build needs the setup of the second machine,
+  where famicom-3ds is built.
 - **By inspection** (`src/` except `trace.rs`, which is tooling turbo does not call): no `u64`
   or `i64`, no division or remainder, no floats, no atomics. Cycles are `u32`. ADC and SBC use
   `u32` and `i32` adds. The decimal paths use compares and adds.
 - **Dispatch stays table-driven and compact.** The core's code in turbo's x86 `famicom-bench`
   is 9,800 bytes, against 9,431 at 6502-rust. The one-level dispatch, which would have been
   17,344, was removed (docs/not-kept.md).
-- **Built for the device by the gaming PC** (2026-11-28): famicom-3ds against turbo `5b29353`
+- **Built for the device on the second machine** (2026-11-28): famicom-3ds against turbo `5b29353`
   with the one-line switch, no errors.
 
-### Measured on the New 3DS (2026-11-28, the gaming-PC agent's runs, MEASURED there, not here)
+### Measured on the New 3DS (2026-11-28, runs made on the second machine, MEASURED there, not here)
 
 turbo `5b29353` both ways, one build after the other on the same device; every check equal
 in both (Super Tilt Bro's trace identical):
@@ -109,5 +132,5 @@ in both (Super Tilt Bro's trace identical):
 against a run-to-run spread of about ±0.5% in the earlier runs there). It pays on the real
 target where it did not on x86, as the in-order ARM11 was expected to feel the shorter
 boundary more. The core is a small share of the CPU thread's time there too: the board's
-bus code is the larger one. Adopting it in turbo needs a remote for the Cargo line (Aubrey's
-call).
+bus code is the larger one. famicom-rust-turbo adopted it
+the same day, once the fork had a remote for the Cargo line ("Now", above).
