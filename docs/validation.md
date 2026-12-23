@@ -1,0 +1,74 @@
+<!-- SPDX-License-Identifier: MIT -->
+# Validation
+
+What this crate is checked against and what each check proves. The counts, with their
+commands, commits and dates, are in [status.md](status.md). This text was the README's
+"Certification" section until 2026-12-22.
+
+Every check here is of **fidelity**: this crate against 6502-python, or against the same
+test programs 6502-python passes. None is evidence about the chip. The hardware evidence, and
+its limits, are the reference's (6502-python `docs/validation.md`: no oracle there was
+captured from a chip).
+
+## Pinned versions
+
+| What | Version |
+| --- | --- |
+| 6502-python (the reference) | `828b619`, which `scripts/fetch_6502python.sh` checks out. The crate was transcribed from `741419a` (the merge of PR #9: tooling hooks; with the DMA and stall hooks of PR #7); the reference's history rewrite of 2026-11-21 renamed that commit `828b619`, with the same tree. a2600-python pins the same revision (tag `a2600-rust-pin-1`) |
+| Trace schema | version 1 (6502-python `docs/trace-schema.md`) |
+| SingleStepTests 65x02 | revision `2f6980a2d95757486c7bee24355c360e40e2a224` |
+| Klaus Dormann's tests | functional `6502_functional_test.bin` SHA-256 `fa12bfc7…01953fd`; decimal (amb5l's ca65 port, assembled with cc65 2.19) SHA-256 `b179ca4c…6ca43f` |
+
+## The rungs
+
+Each rung is reproduced with the script named. A "boundary" is one `step()`: an instruction,
+a reset or an interrupt entry. "In lockstep" means both cores run the same scenario and
+write a trace (boundary kind, cycles, every bus access in order, and all of `CPUState`), and
+the reference's own `first_trace_divergence` compares the two.
+
+| Rung | What | Result | Script |
+| --- | --- | --- | --- |
+| 1 | Dormann's functional and decimal tests in lockstep with the reference, first 300,000 boundaries of each, on both parts, every bus access compared | 4 of 4 scenarios `traces are identical` | `rung1.sh` |
+| 2 | SingleStepTests: "6502" on `Mos6502`, "nes6502" on the RP2A03: registers, P (B excluded, as the reference does), RAM, cycles and every bus cycle | `6502: 2560000 passed, 0 failed`; `nes6502: 2560000 passed, 0 failed` | `rung2.sh` |
+| 3 | Dormann natively | functional: trap at `$3469` after 30,646,177 instructions (the reference's count); decimal: trap at `$044B`, ERROR = 0 | `rung3.sh` |
+| 4 | Interrupts, resets, JAM and DMA stalls in lockstep: the hand-assembled interrupt workout under seeded random IRQ/NMI requests between steps and inside bus cycles (two changes in one cycle included), stalled reads with requests in their halted cycles, resets; JAM then reset; SHA/SHX/SHY/TAS with cycle N stretched | 11 of 11 scenarios `traces are identical` (one workout: 1,353 IRQs, 706 NMIs, 11 resets in 20,000 boundaries) | `rung4.sh` |
+| 5 | The frame carries a part that is not the NMOS 6502 | 9 tests pass | `rung5.sh` |
+
+What the rungs do not cover: rung 1 stops at 300,000 boundaries of each program (rung 3 runs
+them to the end, but in Rust alone, judged by the programs' own success traps); rung 2 runs
+one instruction a case with no interrupts; rung 4's scenarios are the eleven in
+`conformance/scenarios/`, not every interrupt timing there is.
+
+## Seeded faults
+
+`scripts/seeded_faults.py`: ten one-line faults in the poll, the branch's poll, the stall
+hooks, CLI's delay, NMI hijacking, BRK's skipped poll, the DMA AND and decimal flags, each
+built and run through the rungs: **10 caught, 0 missed**. Nine are caught only by the
+lockstep scenarios (SingleStepTests runs one instruction with no interrupts); the first run
+missed one (a request changed twice in one cycle), and rung 4 now makes such pairs.
+
+## The gate and CI
+
+`scripts/ladder.sh` is the gate for every kept change: fmt, clippy `-D warnings` and
+`cargo test --release` on the rustup stable toolchain, then rungs 1 to 5, stopping at the
+first failure; `--faults` adds the seeded faults.
+
+CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy -D warnings` and
+`cargo test` (rung 5), and rungs 1, 3 and 4 with rung 2 on a sample of 100 cases an opcode,
+on every push to main and every pull request. The full corpus and the seeded faults are run
+by hand.
+
+## Reproducing
+
+```text
+PYTHON=pypy3 scripts/fetch_6502python.sh       # 6502-python at 828b619 into external/, with a venv
+external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_test_vectors.py
+external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_dormann_tests.py   # decimal needs cc65's ca65
+scripts/rung1.sh
+scripts/rung2.sh
+scripts/rung3.sh
+scripts/rung4.sh
+scripts/rung5.sh
+scripts/seeded_faults.py --vectors external/6502-python/tests/6502_test_vectors \
+    --dormann external/6502-python/tests/dormann
+```
