@@ -3,12 +3,33 @@
 
 Every rung, its command, its count, and the commit and date it was measured. This
 repository is the transcription tier (`x-rust`) of 6502-python. It was built from the
-reference's `741419a`, now pinned as `828b619` (the same tree after that repository's
-history rewrite of 2026-11-21).
+reference's `741419a`, named `828b619` after that repository's history rewrite of
+2026-11-21 (the same tree); `halted_address` is from `a55e10f` and the pin is now `e309030`
+(main, 2026-12-28).
 
 Every count is fidelity: this core against the reference, or against the test programs the
 reference passes. The hardware evidence is the reference's, and "matches the Python" is not
 "matches the hardware". What each rung covers is in [validation.md](validation.md).
+
+## halted_address, 2026-12-29
+
+Transcribed from 6502-python `a55e10f` (pin moved to `e309030`): `Frame::halted_address` is the
+corrected address of the first read of a page-crossing indexed access (abs,X; abs,Y; (zp),Y)
+while that read is made, `None` otherwise; `MOS6502.halted_address` in the reference, here in
+`Frame` because a bus callback reaches the CPU only through the frame (the reason `dma_stalled`
+is there). `core.rs`'s `indexed` sets it before the read and clears it after it. Every bus
+cycle is unchanged. `tests/halted_address.rs` is the reference's `tests/test_halted_address.py`
+over the 244 opcodes that do not stop the CPU. Three seeded faults added:
+`halted-address-never-set`, `halted-address-not-cleared`, `halted-address-uncorrected`;
+`scripts/seeded_faults.py` copies `tests/` into the fault tree and runs `cargo test` as its
+last check, because only the unit test reads the field.
+
+Gate `scripts/ladder.sh --faults` at `12f1bee` (2026-12-29, WSL Ubuntu 24.04, rustc 1.100.1,
+reference 6502-python `e309030`, `JOBS=4`, 317 s): fmt and clippy clean; `cargo test --release`
+9 + 1 + 1 (frame_part, halted_address, doc test); rung 1 4 of 4; rung 2 2,560,000 passed on
+each part, 0 failed; rung 3 the two traps of the table; rung 4 11 of 11; rung 5 9 tests;
+seeded faults **13 caught, 0 missed** (the three new ones by `cargo test`; the ten of the table
+above by lockstep scenarios / SingleStepTests as before).
 
 ## Rungs
 
@@ -49,9 +70,8 @@ The seeded faults were not rerun.
 
 ## Upstream and downstream
 
-- 6502-python's main is six commits past `828b619` (to `e434b65`, 2026-12-07): licence
-  headers, documents and a fetch script. Nothing in its `src/` changed behaviour, so there
-  is nothing to transcribe.
+- 6502-python's main is `e309030` (2026-12-28): the licence headers, documents and a fetch
+  script since `e434b65`, and `halted_address` (`a55e10f`), carried here on 2026-12-29.
 - 6502-rust-fast forked at `1a7e134` and has merged up to the commit that wrote this line
   (2026-12-22). `scripts/ladder.sh` and the pages it words for itself (README, this one,
   provenance) stay its own at a merge.

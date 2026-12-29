@@ -85,9 +85,19 @@ matches the chip.
 | 4 | Interrupts, resets, lock-up (JAM) and stretched reads, with random requests arriving inside bus cycles, on both cores side by side | 11 of 11: identical traces |
 | 5 | A toy processor built on the shared frame without the 6502's instructions | 9 tests: the frame can carry another chip |
 
-Ten one-line faults were also put into the code one at a time; the rungs caught 10 of 10,
-which shows the checks can fail. All of this was last run in full at `c1d07d6` on 2026-12-02
-(`scripts/ladder.sh --faults`); nothing in `src/` has changed since.
+`tests/halted_address.rs`, part of `cargo test`, is the reference's
+`tests/test_halted_address.py` over all 244 opcodes that do not stop the CPU: the first read
+of a page-crossing indexed access (abs,X; abs,Y; (zp),Y) carries the corrected address in
+`Frame::halted_address` for the length of that read, and every other read carries `None`
+(6502-python `a55e10f`, pin `e309030`).
+
+Thirteen one-line faults were also put into the code one at a time and the gate caught all
+thirteen, which shows the checks can fail: the ten of 2026-12-02 and, with `halted_address`,
+three more (`halted-address-never-set`, `halted-address-not-cleared`,
+`halted-address-uncorrected`, caught by `cargo test`, which `scripts/seeded_faults.py` now
+runs too). All of this was last run in full at the `halted_address` commit on 2026-12-29
+(`scripts/ladder.sh --faults`); the ten earlier rungs were last run in full at `c1d07d6` on
+2026-12-02.
 [docs/status.md](docs/status.md) has every command, count, commit and date;
 [docs/validation.md](docs/validation.md) has the pinned versions and the detail.
 
@@ -97,7 +107,7 @@ PYTHON=pypy3 scripts/fetch_6502python.sh  # the reference at its pinned commit, 
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_test_vectors.py
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_dormann_tests.py  # needs cc65
 scripts/ladder.sh                         # format, lints, tests, rungs 1 to 5; needs rustup
-scripts/ladder.sh --faults                # the same, then the ten seeded faults
+scripts/ladder.sh --faults                # the same, then the thirteen seeded faults
 ```
 
 The full ladder with faults took 47 minutes on three shared CPUs; rung 2 over the whole
@@ -111,7 +121,7 @@ is the specification, where hardware behaviour is defined and corrected; the Rus
 transcribes it line by line and must match it on every bus cycle; the fast one makes that
 faster without changing a cycle. So a wrong behaviour found here is not fixed here: it is
 reported to 6502-python with a way to reproduce it, fixed there, and carried down. This crate
-transcribes 6502-python commit `828b619`. The family's Rust machines build on it at a fixed
+transcribes 6502-python commit `e309030`. The family's Rust machines build on it at a fixed
 revision, [famicom-rust](https://github.com/alewman/famicom-rust) (the NES) among them.
 
 ## More to read

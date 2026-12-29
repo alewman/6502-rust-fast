@@ -14,7 +14,7 @@ captured from a chip).
 
 | What | Version |
 | --- | --- |
-| 6502-python (the reference) | `828b619`, which `scripts/fetch_6502python.sh` checks out. The crate was transcribed from `741419a` (the merge of PR #9: tooling hooks; with the DMA and stall hooks of PR #7); the reference's history rewrite of 2026-11-21 renamed that commit `828b619`, with the same tree. a2600-python pins the same revision (tag `a2600-rust-pin-1`) |
+| 6502-python (the reference) | `e309030` (main, 2026-12-28), which `scripts/fetch_6502python.sh` checks out. The crate was transcribed from `741419a` (the merge of PR #9: tooling hooks; with the DMA and stall hooks of PR #7; named `828b619` since the reference's history rewrite of 2026-11-21, the same tree); `halted_address` is from `a55e10f`, 2026-12-28. a2600-python pins an earlier revision (tag `a2600-rust-pin-1`) |
 | Trace schema | version 1 (6502-python `docs/trace-schema.md`) |
 | SingleStepTests 65x02 | revision `2f6980a2d95757486c7bee24355c360e40e2a224` |
 | Klaus Dormann's tests | functional `6502_functional_test.bin` SHA-256 `fa12bfc7…01953fd`; decimal (amb5l's ca65 port, assembled with cc65 2.19) SHA-256 `b179ca4c…6ca43f` |
@@ -33,6 +33,15 @@ the reference's own `first_trace_divergence` compares the two.
 | 3 | Dormann natively | functional: trap at `$3469` after 30,646,177 instructions (the reference's count); decimal: trap at `$044B`, ERROR = 0 | `rung3.sh` |
 | 4 | Interrupts, resets, JAM and DMA stalls in lockstep: the hand-assembled interrupt workout under seeded random IRQ/NMI requests between steps and inside bus cycles (two changes in one cycle included), stalled reads with requests in their halted cycles, resets; JAM then reset; SHA/SHX/SHY/TAS with cycle N stretched | 11 of 11 scenarios `traces are identical` (one workout: 1,353 IRQs, 706 NMIs, 11 resets in 20,000 boundaries) | `rung4.sh` |
 | 5 | The frame carries a part that is not the NMOS 6502 | 9 tests pass | `rung5.sh` |
+
+`tests/halted_address.rs` (part of `cargo test`, not a rung) is the reference's
+`tests/test_halted_address.py` over all 244 opcodes that do not stop the CPU: the first read
+of a page-crossing indexed access (64 abs,X/abs,Y and 16 (zp),Y opcodes) carries the
+corrected address in `Frame::halted_address` for the length of that read (access 4, or 5 for
+(zp),Y), every other read carries `None`, a read that crosses no page carries its own
+address, and nothing is left behind after the step. `MOS6502.halted_address` in the
+reference; here it lives in `Frame` because a bus callback reaches the CPU only through the
+frame (the reason `dma_stalled` is there too).
 
 What the rungs do not cover: rung 1 stops at 300,000 boundaries of each program (rung 3 runs
 them to the end, but in Rust alone, judged by the programs' own success traps); rung 2 runs
