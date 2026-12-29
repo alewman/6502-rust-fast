@@ -6,6 +6,52 @@ the fast tier (`x-rust-fast`) of 6502-rust. Every identity count below is fideli
 6502-rust and 6502-python; none is evidence about the chip. What the fork changes and what
 its gate compares is in [fast.md](fast.md).
 
+## halted_address, 2026-12-29
+
+Transcribed from 6502-python `a55e10f` (pin moved to `e309030`), as in 6502-rust:
+`Frame::halted_address` is the corrected address of the first read of a page-crossing indexed
+access (abs,X; abs,Y; (zp),Y) while that read is made, `None` otherwise;
+`MOS6502.halted_address` in the reference, here in `Frame` because a bus callback reaches the
+CPU only through the frame (the reason `dma_stalled` is there). `core.rs`'s `indexed` sets it
+before the read and clears it after it. Every bus cycle is unchanged. `tests/halted_address.rs`
+is the reference's `tests/test_halted_address.py` over the 244 opcodes that do not stop the
+CPU. `tools/reflock` compares every public field of the frame except `halted_address`, because
+its reference pin `1a7e134` predates the field; the unit test holds that field. Three seeded
+faults added: `halted-address-never-set`, `halted-address-not-cleared`,
+`halted-address-uncorrected`; `scripts/seeded_faults.py` copies `tests/` into the fault tree
+and runs `cargo test` as its last check, because only the unit test reads the field.
+
+Gate `scripts/ladder.sh --faults` at `cb36d0c` (2026-12-29, WSL Ubuntu 24.04, rustc 1.100.1,
+reference 6502-python `e309030`, `JOBS=4`, 521 s): fmt and clippy clean;
+`cargo test --release` 9 + 1 + 1 (frame_part, halted_address, doc test); rung 1 4 of 4; rung 2
+2,560,000 passed on each part, 0 failed; rung 3 the two traps of the table; rung 4 11 of 11;
+`tools/reflock` 2,108 of 2,108 cases identical (270,042,692 boundaries, 945,885,545 bus
+accesses, 913,916 state round trips, the numbers of the record above); seeded faults **16
+caught, 0 missed** (the ten of 6502-rust and the fork's three as above; the three new ones by
+`cargo test`).
+
+Speed of the field (`scripts/ab.sh d4885e4`, the three layouts default / nf5 / nf6, 10 rounds
+of alternating runs, CPU 0, the box quiet; A base `d4885e4`, B this branch's code `cb36d0c`;
+the scratch clone's `ab.py` call had to put the options before the two binaries because Python
+3.12.3's argparse refused the workloads after them):
+
+| Layout | overall | functional | decimal | nes |
+| --- | ---: | ---: | ---: | ---: |
+| default | x1.014 | x0.995 | x0.962 | x1.089 |
+| 32-byte blocks (`nf5`) | x0.987 | x0.984 | x0.892 | x1.097 |
+| 64-byte blocks (`nf6`) | x0.997 | x1.030 | x0.897 | x1.073 |
+
+A second clean repeat: default x0.998 (0.983, 0.917, 1.103), nf5 x1.011 (1.004, 0.942, 1.094),
+nf6 x0.970 (0.981, 0.864, 1.077). Other repeats had cells where both sides ran several times
+slower (host contention during a layout) and are not used. Per workload `decimal` is slower in
+every run (x0.86-0.96) and `nes` faster in every clean run (x1.07-1.10), `functional` flat
+(x0.94-1.05). A diagnostic build of `cb36d0c` with the two stores removed (the field present,
+`indexed` as in the parent) gave overall x0.992 with the same pattern (functional x0.941,
+decimal x0.945, nes x1.099): the per-workload swing is the field's change to `Frame`'s layout
+and size, not the stores. Overall stays at 1.0 within the run-to-run spread, so the plain
+field is kept; the address is not worked out on demand, which would have changed the public
+field `Frame::halted_address` that the API is promised to share.
+
 ## Now (2026-12-22)
 
 - The whole gate was rerun on 2026-12-22 on the merge of 6502-rust `d519125`

@@ -11,6 +11,9 @@ frame each bus callback sees is the same, interrupts are taken at the same bound
 `CpuState` is the same at every boundary, so save states can be exchanged either way. The
 gate (`scripts/ladder.sh`) checks all of it against 6502-rust, and through 6502-rust's own
 rungs against 6502-python. That is fidelity to the two parents, not evidence about the chip.
+`halted_address` (6502-python `a55e10f`, pin `e309030`) is carried here as in 6502-rust:
+`Frame::halted_address` holds the corrected address of a page-crossing indexed read while that
+read is made; `tests/halted_address.rs` is the reference's test over the 244 non-JAM opcodes.
 
 Forked with 6502-rust's history at its main `1a7e134`, whose `src/` is the same as
 `71747eb`'s, the revision famicom-rust and famicom-rust-fast pin.
@@ -65,15 +68,16 @@ scripts/ab.sh 1a7e134        # the core bench against 6502-rust, three layouts
 `ladder.sh` runs, in order:
 
 - `cargo fmt --check` and clippy `-D warnings`, on the rustup stable toolchain.
-- `cargo test`: rung 5, the frame carrying a toy part.
+- `cargo test`: rung 5, the frame carrying a toy part, and `tests/halted_address.rs`.
 - Rung 2: SingleStepTests 65x02 on both parts.
 - Rung 3: Dormann natively.
 - Rungs 1 and 4: Dormann and the interrupt, DMA and JAM scenarios in lockstep with 6502-python.
 - `tools/reflock`: both crates in one process, stepped side by side.
 
 `tools/reflock` compares every access (read or write, address, value) and the frame's public
-fields as each callback sees them, since a host may read them. After every step it compares the
-cycles, `CpuState` and the frame. Its cases:
+fields as each callback sees them, since a host may read them (all but `halted_address` while
+the reference pin `1a7e134` predates it; the unit test holds that field). After every step it
+compares the cycles, `CpuState` and the frame. Its cases:
 
 - Dormann's two programs to their traps, on both parts, plain and with RDY stalls and
   `dma_stalled`.

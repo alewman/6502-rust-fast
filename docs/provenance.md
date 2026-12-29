@@ -3,7 +3,8 @@
 
 This crate is a fork of [6502-rust](https://github.com/alewman/6502-rust) at main `1a7e134`
 (MIT, same author), with its history. 6502-rust is a transcription of 6502-python `741419a`
-(828b619 after its history rewrite, the same tree). Its `docs/provenance.md` (audit wave 1)
+(828b619 after its history rewrite, the same tree), with `halted_address` from `a55e10f`
+(pin `e309030`). Its `docs/provenance.md` (audit wave 1)
 gives every part a verdict of **clean**: no GPL or LGPL code, and no emulator source behind the
 core. Those verdicts carry over. This file covers what the fork adds or changes.
 
@@ -14,6 +15,7 @@ core. Those verdicts carry over. This file covers what the fork adds or changes.
 | `tools/reflock` (the lockstep against 6502-rust) | own work; links 6502-rust `1a7e134` by git | MIT | clean |
 | `scripts/ladder.sh`, `ab.sh`, `ab.py`, `seeded_faults.py` | own work, in the shape of famicom-rust-fast's and m68000-rust-fast's (same family). The fault list carries 6502-rust's ten faults | MIT | clean |
 | `scripts/rung*.sh`, `lockstep.py`, `make_scenarios.py`, `reference_trace.py`, `compare_traces.py`, `fetch_6502python.sh`, `conformance/` | 6502-rust, unchanged | MIT | clean (inherited) |
+| `tests/halted_address.rs`, `src/frame.rs`'s `halted_address`, `src/core.rs`'s `indexed` | 6502-python's `tests/test_halted_address.py` and `a55e10f`, ported (the same carry as 6502-rust's) | MIT (same family) | clean |
 
 The fixtures are the ones 6502-rust uses. SingleStepTests 65x02 is MIT; Klaus Dormann's and
 Bruce Clark's tests are GPL-3.0 and are only run as programs. They are read from outside the
