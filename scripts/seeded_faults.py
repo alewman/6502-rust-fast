@@ -13,7 +13,8 @@ checks see which fault:
 - ``sst``: SingleStepTests, 100 cases an opcode, both sets;
 - ``dormann``: rung 3;
 - ``rung4``: the interrupt scenarios in lockstep with 6502-python
-  (``--no-python`` leaves it out).
+  (``--no-python`` leaves it out);
+- ``tests``: the crate's own tests (`cargo test`).
 
     seeded_faults.py [--only NAME] [--no-python] [--jobs N]
 
@@ -102,6 +103,22 @@ FAULTS: dict[str, tuple[str, str, str]] = {
         "        self.interrupt(vector, (self.p | U) & !B);",
         "        self.interrupt(vector, self.p | U | B);",
     ),
+    # halted_address (6502-python's a55e10f): caught by the tests check.
+    "halted-address-never-set": (
+        "core.rs",
+        "            self.frame.halted_address = Some(address);\n            self.read((base & 0xFF00) | (address & 0xFF));\n",
+        "            self.read((base & 0xFF00) | (address & 0xFF));\n",
+    ),
+    "halted-address-not-cleared": (
+        "core.rs",
+        "            self.frame.halted_address = None;\n",
+        "",
+    ),
+    "halted-address-uncorrected": (
+        "core.rs",
+        "            self.frame.halted_address = Some(address);\n",
+        "            self.frame.halted_address = Some((base & 0xFF00) | (address & 0xFF));\n",
+    ),
 }
 
 
@@ -155,7 +172,7 @@ def main() -> int:
             aside = args.work / "old" / f"{name}-{os.getpid()}"
             aside.parent.mkdir(parents=True, exist_ok=True)
             tree.rename(aside)
-        for part in ("src", "bench", "tools", "conformance"):
+        for part in ("src", "bench", "tools", "conformance", "tests"):
             fresh_copy(ROOT / part, tree / part)
         for f in ("Cargo.toml", "Cargo.lock"):
             shutil.copy(ROOT / f, tree / f)
@@ -185,6 +202,11 @@ def main() -> int:
                                            "--rust", str(binaries / "trace"), "--python", str(python),
                                            "--jobs", str(args.jobs), "--traces", str(args.work / "traces" / name)]):
             caught.append("rung4")
+        tests = subprocess.run(["nice", "cargo", "test", "-j", str(args.jobs), "--release", "-q",
+                                "--manifest-path", str(tree / "Cargo.toml")],
+                               capture_output=True, text=True, env=env)
+        if tests.returncode != 0:
+            caught.append("tests")
         print(f"{name}: {'caught by ' + ', '.join(caught) if caught else 'MISSED'}", flush=True)
         missed += not caught
     print(f"{len(names) - missed} caught, {missed} missed (of {len(names)})")

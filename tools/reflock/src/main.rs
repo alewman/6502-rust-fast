@@ -44,7 +44,11 @@ struct Access {
     frame: FrameView,
 }
 
-/// Every public field of `Frame`, in declaration order.
+/// Every public field of `Frame` the reference pin `1a7e134` has, in
+/// declaration order. `halted_address` (6502-python a55e10f, added to this
+/// fork after the fork point) is not here: the reference has no such field,
+/// and no host repeats a read at it in the scripted cases; its values are
+/// held by `tests/halted_address.rs` instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 struct FrameView {
     reset_pending: bool,
@@ -313,7 +317,9 @@ macro_rules! side {
                 let placeholder = Script::new(Box::new([0; 0x10000]), 0, super::QUIET);
                 let host = std::mem::replace(&mut cpu.bus, Host(placeholder));
                 let mut fresh = cpu_from(host, rp2a03, ane, lxa);
-                fresh.restore_state(&state_from(state)).expect("a valid state");
+                fresh
+                    .restore_state(&state_from(state))
+                    .expect("a valid state");
                 *cpu = fresh;
             }
 
@@ -444,8 +450,10 @@ fn run(case: &Case) -> Result<Outcome, String> {
         if host.chance(rates.roundtrip) {
             let fs = fc.capture_state();
             let rs = rc.capture_state();
-            fc.restore_state(&fs).map_err(|e| format!("step {step}: fast restore: {e}"))?;
-            rc.restore_state(&rs).map_err(|e| format!("step {step}: reference restore: {e}"))?;
+            fc.restore_state(&fs)
+                .map_err(|e| format!("step {step}: fast restore: {e}"))?;
+            rc.restore_state(&rs)
+                .map_err(|e| format!("step {step}: reference restore: {e}"))?;
             states += 1;
         }
         if host.chance(rates.transplant) {
@@ -453,7 +461,9 @@ fn run(case: &Case) -> Result<Outcome, String> {
             let fs = f::state_view(&fc.capture_state());
             let rs = r::state_view(&rc.capture_state());
             if fs != rs {
-                return Err(format!("step {step}: captured states differ\n  fast {fs:?}\n  ref  {rs:?}"));
+                return Err(format!(
+                    "step {step}: captured states differ\n  fast {fs:?}\n  ref  {rs:?}"
+                ));
             }
             f::transplant(&mut fc, case.rp2a03, rs);
             r::transplant(&mut rc, case.rp2a03, fs);
@@ -486,13 +496,20 @@ fn run(case: &Case) -> Result<Outcome, String> {
         if fcy != rcy {
             return Err(format!("step {step}: cycles {fcy} against {rcy}"));
         }
-        let (fs, rs) = (f::state_view(&fc.capture_state()), r::state_view(&rc.capture_state()));
+        let (fs, rs) = (
+            f::state_view(&fc.capture_state()),
+            r::state_view(&rc.capture_state()),
+        );
         if fs != rs {
-            return Err(format!("step {step}: state differs\n  fast {fs:?}\n  ref  {rs:?}"));
+            return Err(format!(
+                "step {step}: state differs\n  fast {fs:?}\n  ref  {rs:?}"
+            ));
         }
         let (ff, rf) = (f::view(&fc.frame), r::view(&rc.frame));
         if ff != rf {
-            return Err(format!("step {step}: frame differs\n  fast {ff:?}\n  ref  {rf:?}"));
+            return Err(format!(
+                "step {step}: frame differs\n  fast {ff:?}\n  ref  {rf:?}"
+            ));
         }
         if fc.halted() != rc.halted() {
             return Err(format!("step {step}: halted() differs"));
@@ -510,7 +527,9 @@ fn run(case: &Case) -> Result<Outcome, String> {
     })
 }
 
-const JAMS: [u8; 12] = [0x02, 0x12, 0x22, 0x32, 0x42, 0x52, 0x62, 0x72, 0x92, 0xB2, 0xD2, 0xF2];
+const JAMS: [u8; 12] = [
+    0x02, 0x12, 0x22, 0x32, 0x42, 0x52, 0x62, 0x72, 0x92, 0xB2, 0xD2, 0xF2,
+];
 
 fn full_rates(rng: &mut Rng) -> Rates {
     // Each case its own mix, from sparse to dense.
