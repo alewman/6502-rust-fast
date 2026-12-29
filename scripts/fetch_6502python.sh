@@ -5,8 +5,9 @@
 #   SOURCE: a git URL or a local clone (default: GitHub). PYTHON picks the
 #   interpreter for the venv (PyPy runs the long rungs several times faster).
 set -euo pipefail
-# 828b619 = 741419a after 6502-python's history rewrite of 2026-11-21 (same tree).
-COMMIT=828b61940415eed39678fa1f7d310608201e54ef
+# e309030: 6502-python main 2026-12-28 (halted_address, a55e10f; the docs and
+# SPDX headers since 828b619, whose tree was 741419a's).
+COMMIT=e309030365b3a4c0ed0d37e89c9543a588a2491c
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DEST=${1:-"$ROOT/external/6502-python"}
 SOURCE=${2:-https://github.com/alewman/6502-python}

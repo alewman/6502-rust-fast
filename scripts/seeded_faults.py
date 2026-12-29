@@ -5,8 +5,9 @@ time and check that some rung catches each.
 
 Each fault is one exact text replacement in a copy of ``src/``, built into its
 own target directory; then the SingleStepTests sample (100 cases an opcode,
-both sets), the Dormann programs and the rung-4 lockstep scenarios run
-against it until one fails. A fault no rung catches is reported as MISSED.
+both sets), the Dormann programs, the rung-4 lockstep scenarios and the
+crate's own tests (`cargo test`) run against it until one fails. A fault no
+rung catches is reported as MISSED.
 
     seeded_faults.py --vectors DIR --dormann DIR [--work DIR] [--only NAME]
 """
@@ -73,6 +74,22 @@ FAULTS = {
         "        self.frame.deferred = Some(NO_POLL);\n    }",
         "    }",
     ),
+    # halted_address (6502-python's a55e10f): caught by tests/halted_address.rs.
+    "halted-address-never-set": (
+        "core.rs",
+        "            self.frame.halted_address = Some(address);\n            self.read((base & 0xFF00) | (address & 0xFF));\n",
+        "            self.read((base & 0xFF00) | (address & 0xFF));\n",
+    ),
+    "halted-address-not-cleared": (
+        "core.rs",
+        "            self.frame.halted_address = None;\n",
+        "",
+    ),
+    "halted-address-uncorrected": (
+        "core.rs",
+        "            self.frame.halted_address = Some(address);\n",
+        "            self.frame.halted_address = Some((base & 0xFF00) | (address & 0xFF));\n",
+    ),
 }
 
 
@@ -96,6 +113,7 @@ def main() -> int:
         if tree.exists():
             shutil.rmtree(tree)
         shutil.copytree(ROOT / "src", tree / "src")
+        shutil.copytree(ROOT / "tests", tree / "tests")
         shutil.copy(ROOT / "Cargo.toml", tree / "Cargo.toml")
         shutil.copy(ROOT / "Cargo.lock", tree / "Cargo.lock")
         source = tree / "src" / file
@@ -124,6 +142,9 @@ def main() -> int:
         elif not run([sys.executable, str(ROOT / "scripts" / "lockstep.py"), *scenarios,
                       "--rust", str(binaries / "trace"), "--traces", str(args.work / "traces" / name)]):
             caught = "lockstep scenarios"
+        elif not run(["cargo", "test", "--release", "-q", "--manifest-path", str(tree / "Cargo.toml"),
+                      "--target-dir", str(target)]):
+            caught = "cargo test"
         print(f"{name}: {'caught by ' + caught if caught else 'MISSED'}", flush=True)
         missed += caught is None
     print(f"{len(FAULTS) - missed if not args.only else 1 - missed} caught, {missed} missed")

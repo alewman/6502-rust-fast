@@ -86,6 +86,16 @@ pub struct Frame {
     /// SHY and TAS look at it on their write. Kept here because the bus
     /// callback reaches the CPU only through the frame.
     pub dma_stalled: bool,
+    /// The corrected address of the first read of a page-crossing indexed
+    /// access (abs,X; abs,Y; (zp),Y) while that read is made, else `None`
+    /// (`MOS6502.halted_address` in the reference; perfect6502). The chip
+    /// shows the uncorrected address for one cycle and this one from the
+    /// second cycle of a stall on to the read's end (docs/undocumented-
+    /// behavior.md). The core sets it before that read's bus callback and
+    /// clears it after, so a host repeating the stalled read reads it here;
+    /// it is here rather than on the CPU for the same reason as
+    /// `dma_stalled` (the bus callback reaches the CPU only through the frame).
+    pub halted_address: Option<u16>,
 }
 
 impl Frame {

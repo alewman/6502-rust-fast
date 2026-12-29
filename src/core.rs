@@ -193,7 +193,11 @@ impl<T: Bus> Mos6502<T> {
         // Writes and read-modify-writes always spend that cycle (HM pp. A-6, A-9).
         let address = base.wrapping_add(index as u16);
         if write || (address ^ base) & 0xFF00 != 0 {
+            // The chip's address moves on even while RDY halts it on this read, so
+            // a host that repeats the read repeats it there (perfect6502).
+            self.frame.halted_address = Some(address);
             self.read((base & 0xFF00) | (address & 0xFF));
+            self.frame.halted_address = None;
             if !write {
                 self.extra = 1;
             }
