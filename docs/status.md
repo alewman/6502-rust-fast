@@ -47,6 +47,17 @@ above by lockstep scenarios / SingleStepTests as before).
 The two commits since `c1d07d6` (`17a4c92`, `3491eed`) add `scripts/ladder.sh` and
 documents; `git diff c1d07d6 3491eed -- src tests` is empty.
 
+## The rung scripts, 2026-12-30
+
+Three gates could pass with nothing checked, and no longer do; `scripts/test_scripts.py` (no
+network, no build) holds each. `lockstep.py` compared an earlier run's trace when the program
+wrote none, and called two empty traces identical; it now deletes old traces first and wants
+one boundary a step from both sides. `rung2.sh` passed on a corpus of empty files; it now wants
+all 2,560,000 cases a set, or 256 times `LIMIT`. Rungs 1, 3 and 4 name the fetch script when
+what they need is missing. No published count changes: rung 1, 4 of 4; rung 3, the same two
+traps; rung 4, 11 of 11 (rustc 1.100.1, CPython 3.13.18). Rung 2 was not run (its corpus was not
+fetched).
+
 ## Quick checks, 2026-12-22
 
 Not the ladder: three short runs at `3491eed` (rustc 1.93.1), to confirm the tree still

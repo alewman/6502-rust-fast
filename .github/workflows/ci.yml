@@ -27,6 +27,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --release --all-targets -- -D warnings
       - run: cargo test --release
+      - run: python3 scripts/test_scripts.py
 
   rungs:
     name: rungs 1-4 against 6502-python

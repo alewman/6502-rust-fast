@@ -4,7 +4,7 @@
 # stopping at the first step that fails:
 #   cargo fmt --check;
 #   cargo clippy --release --all-targets -D warnings;
-#   cargo test --release (rung 5 and the other tests);
+#   cargo test --release (rung 5 and the other tests); scripts/test_scripts.py;
 #   rung1.sh to rung5.sh (README, "Certification").
 # --faults then runs scripts/seeded_faults.py, which must catch every fault.
 #
@@ -61,6 +61,9 @@ nice cargo clippy -q --release --all-targets --manifest-path "$ROOT/Cargo.toml" 
 
 step "cargo test --release"
 nice cargo test -q --release --manifest-path "$ROOT/Cargo.toml"
+
+step "test_scripts.py"
+nice python3 "$ROOT/scripts/test_scripts.py"
 
 step "rung 1: Dormann in lockstep with 6502-python"
 nice "$ROOT/scripts/rung1.sh" "$DORMANN" "$PYTHON"
