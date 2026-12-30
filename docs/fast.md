@@ -65,14 +65,29 @@ scripts/seeded_faults.py     # every fault through every check
 scripts/ab.sh 1a7e134        # the core bench against 6502-rust, three layouts
 ```
 
-`ladder.sh` runs, in order:
+`ladder.sh` runs, in order, and stops at the first step that fails:
 
+- The reference must be a clean 6502-python at the pin.
 - `cargo fmt --check` and clippy `-D warnings`, on the rustup stable toolchain.
-- `cargo test`: rung 5, the frame carrying a toy part, and `tests/halted_address.rs`.
-- Rung 2: SingleStepTests 65x02 on both parts.
+- `cargo test`: every opcode and rung 4's scenarios against digests of 6502-python's answers
+  (`tests/digests.rs`, with nothing fetched), rung 5, `tests/halted_address.rs`, the doc test.
+- `scripts/test_scripts.py` and `scripts/test_gate.py`: the rung scripts, the ladder and the
+  fault runner refuse empty input, crashed or killed programs and an earlier run's output.
+- `make_digests.py --check`: the digests are what the reference gives.
+- Rung 1: Dormann in lockstep with 6502-python.
+- Rung 2: SingleStepTests 65x02 on both parts, all 2,560,000 cases each.
 - Rung 3: Dormann natively.
-- Rungs 1 and 4: Dormann and the interrupt, DMA and JAM scenarios in lockstep with 6502-python.
-- `tools/reflock`: both crates in one process, stepped side by side.
+- Rung 4: the interrupt, DMA and JAM scenarios in lockstep with 6502-python.
+- Rung 5: the frame carrying a toy part.
+- `tools/reflock`: both crates in one process, stepped side by side; all 2,108 cases.
+
+`SKIP_PYTHON=1` leaves out the pin, the digests' check and rungs 1 and 4, and the last line then
+says that they were NOT RUN.
+
+`seeded_faults.py` runs the unchanged source first, then a changed comment; both must pass every
+check, or nothing is concluded. Only a check that ran to its end and said no, or a panic in the
+core itself, has caught a fault. A time limit, a kill, missing input or a full disk is NOT JUDGED;
+a fault that does not build or whose text is not there BREAKS. Either makes the exit non-zero.
 
 `tools/reflock` compares every access (read or write, address, value) and the frame's public
 fields as each callback sees them, since a host may read them (all but `halted_address` while
@@ -95,6 +110,6 @@ and `DORMANN` default to that checkout's `tests/`, then `../6502-python/tests/`.
 third-party is committed.
 
 Continuous integration (`.github/workflows/ci.yml`, inherited from 6502-rust) runs the
-format check, the lints, `cargo test`, and 6502-rust's rungs 1, 3 and 4 with rung 2 on a
-sample. It does not run `tools/reflock`, the seeded faults or the timings; those are run by
+format check, the lints, `cargo test`, the two script tests, the digests' check, and 6502-rust's
+rungs 1, 3 and 4 with rung 2 on a sample. It does not run `tools/reflock`, the seeded faults or the timings; those are run by
 hand with the commands above.

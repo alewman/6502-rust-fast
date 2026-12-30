@@ -13,8 +13,9 @@ core. Those verdicts carry over. This file covers what the fork adds or changes.
 | `src/*.rs` (inherited) | 6502-rust `1a7e134`. Changes here: `#[inline]` on alu's add and subtract and the four shifts; `#[cold]` and `#[inline(never)]` on the three rare sequences in `cpu.rs` | MIT (same family) | clean (inherited) |
 | `src/bin/bench.rs`, `bench/nes_program.rs` | own work. The NES-shaped program is hand-assembled here | MIT | clean |
 | `tools/reflock` (the lockstep against 6502-rust) | own work; links 6502-rust `1a7e134` by git | MIT | clean |
-| `scripts/ladder.sh`, `ab.sh`, `ab.py`, `seeded_faults.py` | own work, in the shape of famicom-rust-fast's and m68000-rust-fast's (same family). The fault list carries 6502-rust's ten faults | MIT | clean |
-| `scripts/rung*.sh`, `lockstep.py`, `make_scenarios.py`, `reference_trace.py`, `compare_traces.py`, `fetch_6502python.sh`, `conformance/` | 6502-rust, unchanged | MIT | clean (inherited) |
+| `scripts/ladder.sh`, `ab.sh`, `ab.py`, `seeded_faults.py`, `test_gate.py` | own work, in the shape of famicom-rust-fast's and m68000-rust-fast's (same family). The fault list carries 6502-rust's faults, and since 2026-12-30 the ladder and the fault runner carry its rules | MIT | clean |
+| `scripts/rung*.sh`, `lockstep.py`, `test_scripts.py`, `make_scenarios.py`, `reference_trace.py`, `compare_traces.py`, `fetch_6502python.sh`, `conformance/` | 6502-rust, unchanged | MIT | clean (inherited) |
+| `tests/digests.rs`, `tests/digests.txt`, `scripts/make_digests.py` | 6502-rust, unchanged but for `make_digests.py`'s number of processes (`JOBS`); the digests are computed from 6502-python's answers to seeded cases | MIT | clean (inherited) |
 | `tests/halted_address.rs`, `src/frame.rs`'s `halted_address`, `src/core.rs`'s `indexed` | 6502-python's `tests/test_halted_address.py` and `a55e10f`, ported (the same carry as 6502-rust's) | MIT (same family) | clean |
 
 The fixtures are the ones 6502-rust uses. SingleStepTests 65x02 is MIT; Klaus Dormann's and

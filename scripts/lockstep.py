@@ -7,12 +7,15 @@
 Each scenario runs on 6502-python (``scripts/reference_trace.py`` on the
 reference's interpreter) and on this crate (``target/release/trace``), into
 ``external/traces/``; the two traces are compared with the reference's own
-``first_trace_divergence`` (``scripts/compare_traces.py``). Stdlib only.
+``first_trace_divergence`` (``scripts/compare_traces.py``). A scenario passes only
+when both programs wrote, in this run, one boundary for each of its steps. Stdlib only.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -25,30 +28,36 @@ TRACES = ROOT / "external" / "traces"
 def one(scenario: Path, python: str, rust_binary: Path, traces: Path) -> tuple[str, bool, str]:
     name = scenario.stem
     ref, ours = traces / f"{name}.ref.jsonl", traces / f"{name}.rust.jsonl"
+    for old in (ref, ours):  # an earlier run's trace must not be compared in place of this one's
+        old.unlink(missing_ok=True)
     nice = ["nice"]
     reference = subprocess.run(
         [*nice, python, str(ROOT / "scripts" / "reference_trace.py"), str(scenario), "--out", str(ref)],
         capture_output=True, text=True,
     )
     if reference.returncode:
-        return name, False, "reference failed: " + reference.stderr.strip()[-400:]
+        return name, False, f"reference failed (exit {reference.returncode}): " + reference.stderr.strip()[-400:]
     rust = subprocess.run(
         [*nice, str(rust_binary), str(scenario), "--out", str(ours)],
         capture_output=True, text=True,
     )
     if rust.returncode:
-        return name, False, "rust failed: " + rust.stderr.strip()[-400:]
+        return name, False, f"rust failed (exit {rust.returncode}): " + rust.stderr.strip()[-400:]
+    steps = json.loads(scenario.read_text())["steps"]
+    for who, trace in (("reference", ref), ("rust", ours)):
+        lines = sum(1 for _ in trace.open()) if trace.is_file() else 0
+        if lines != steps or not steps:
+            return name, False, f"{who} wrote {lines:,} boundaries of {steps:,}"
     compared = subprocess.run(
         [python, str(ROOT / "scripts" / "compare_traces.py"), str(ref), str(ours)],
         capture_output=True, text=True,
     )
-    lines = sum(1 for _ in ref.open())
     text = compared.stdout.strip()
     if compared.returncode == 0:
         ref.unlink()
         ours.unlink()
         return name, True, f"{text} ({lines:,} boundaries)"
-    return name, False, text[:2000]
+    return name, False, text[:2000] or "comparison failed: " + compared.stderr.strip()[-400:]
 
 
 def main() -> int:
@@ -59,6 +68,9 @@ def main() -> int:
     parser.add_argument("--rust", type=Path, help="a trace binary to judge instead of this tree's")
     parser.add_argument("--traces", type=Path, default=TRACES)
     args = parser.parse_args()
+    if shutil.which(args.python) is None:
+        print(f"no reference at {args.python}: run scripts/fetch_6502python.sh", file=sys.stderr)
+        return 2
     args.traces.mkdir(parents=True, exist_ok=True)
     rust_binary = args.rust or ROOT / "target" / "release" / "trace"
     if args.rust is None:

@@ -2,7 +2,7 @@
 # Validation
 
 > In 6502-rust-fast this is 6502-rust's page, arrived by merge: "this crate" is 6502-rust, and
-> its gate and ten faults are that repository's. The fork's own gate, which runs the same five
+> its gate and seeded faults are that repository's. The fork's own gate, which runs the same five
 > rungs and more, is in [fast.md](fast.md), and its counts in [status.md](status.md).
 
 What this crate is checked against and what each check proves. The counts, with their
@@ -46,6 +46,11 @@ corrected address in `Frame::halted_address` for the length of that read (access
 address, and nothing is left behind after the step. `MOS6502.halted_address` in the
 reference; here it lives in `Frame` because a bus callback reaches the CPU only through the
 frame (the reason `dma_stalled` is there too).
+
+`cargo test` also compares digests: 1,000 seeded cases of every opcode on each part and rung 4's
+scenarios, against what 6502-python gave when `scripts/make_digests.py` wrote
+`tests/digests.txt`. It needs nothing fetched. It says which opcode differs, not how; rungs 2
+and 4 say how.
 
 What the rungs do not cover: rung 1 stops at 300,000 boundaries of each program (rung 3 runs
 them to the end, but in Rust alone, judged by the programs' own success traps); rung 2 runs
