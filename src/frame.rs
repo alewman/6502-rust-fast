@@ -144,7 +144,15 @@ impl Frame {
     pub fn boundary_interrupt(&mut self, p: u8) -> u8 {
         let polled = match self.polled.take() {
             None => self.requests,
-            Some(polled) => polled,
+            Some(polled) => {
+                if polled & NO_POLL != 0 {
+                    // The step before did not poll, so nothing is taken, whatever a
+                    // restored state says is requested (6502-python's docs/cpu-state.md).
+                    self.polled_i = None;
+                    return 0;
+                }
+                polled
+            }
         };
         if polled & NMI_LATCH != 0 {
             return NMI_LATCH;
@@ -226,7 +234,12 @@ impl Frame {
         }
     }
 
-    /// Cancel a latched NMI that has not yet been taken, even one already polled.
+    /// Cancel a latched NMI that has not yet been taken.
+    ///
+    /// Between steps that is even one already polled. From a bus callback in
+    /// an instruction's last cycle it comes after that instruction's poll: an
+    /// NMI latched before the cycle stays polled, and the next boundary takes
+    /// it.
     pub fn clear_non_maskable_interrupt(&mut self) {
         self.request(self.requests & !NMI_LATCH);
         if let Some(polled) = self.polled {

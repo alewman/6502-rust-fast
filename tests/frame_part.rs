@@ -7,7 +7,7 @@
 //! that the frame's step and poll behave as the reference's `CPUFrame`
 //! documents for any part.
 
-use sixfiveohtwo::frame::{Frame, Part, I, IRQ_LINE, NMI_LATCH, NO_POLL};
+use sixfiveohtwo::frame::{Frame, Part, PollFields, I, IRQ_LINE, NMI_LATCH, NO_POLL};
 
 /// A test's event: the access it runs during, and what it does to the frame.
 type Event = (u64, fn(&mut Frame));
@@ -20,6 +20,7 @@ struct Toy {
     length: u32,
     /// The access (counted from 0) during which `event` runs.
     event_at: Option<Event>,
+    second_event_at: Option<Event>,
     accesses: u64,
     log: Vec<&'static str>,
     halt_after: Option<u32>,
@@ -33,6 +34,7 @@ impl Toy {
             p: 0x20,
             length,
             event_at: None,
+            second_event_at: None,
             accesses: 0,
             log: Vec::new(),
             halt_after: None,
@@ -43,7 +45,7 @@ impl Toy {
     /// One bus cycle, made the way the frame asks: `access()` first.
     fn cycle(&mut self) {
         self.frame.access();
-        if let Some((at, event)) = self.event_at {
+        for (at, event) in [self.event_at, self.second_event_at].into_iter().flatten() {
             if at == self.accesses {
                 event(&mut self.frame);
             }
@@ -184,6 +186,77 @@ fn polled_i_decides_one_boundary() {
     toy.step();
     toy.step();
     assert_eq!(toy.log, ["instruction", "instruction", "irq"]);
+}
+
+#[test]
+fn every_state_that_can_be_written_down_takes_what_its_fields_say() {
+    // 6502-python's test of the same name: hand-made states too. One with
+    // `skipped_poll` set and a request that `polled_*` does not mention takes
+    // nothing (its docs/cpu-state.md), though the core never captures one.
+    let both = [false, true];
+    let seen = [None, Some(false), Some(true)];
+    let mut states = 0;
+    for bits in 0..16 {
+        let [irq, nmi, skipped, i] = [1, 2, 4, 8].map(|bit| both[usize::from(bits & bit != 0)]);
+        for case in 0..27 {
+            let [saw_irq, saw_nmi, saw_i] = [case % 3, case / 3 % 3, case / 9].map(|n| seen[n]);
+            let state = PollFields {
+                maskable_interrupt_pending: irq,
+                non_maskable_interrupt_pending: nmi,
+                polled_i: saw_i,
+                polled_maskable_interrupt: saw_irq,
+                polled_non_maskable_interrupt: saw_nmi,
+                skipped_poll: skipped,
+                ..PollFields::default()
+            };
+            let mut toy = Toy::new(2);
+            toy.p = if i { 0x20 | I } else { 0x20 };
+            toy.frame.restore_poll(&state);
+            toy.step();
+            let wanted = if skipped {
+                "instruction"
+            } else if saw_nmi.unwrap_or(nmi) {
+                "nmi"
+            } else if saw_irq.unwrap_or(irq) && !saw_i.unwrap_or(i) {
+                "irq"
+            } else {
+                "instruction"
+            };
+            assert_eq!(toy.log, [wanted], "I {i}, {state:?}");
+            if wanted != "nmi" {
+                assert_eq!(toy.frame.polled_i, None, "I {i}, {state:?}");
+            }
+            states += 1;
+        }
+    }
+    assert_eq!(states, 432);
+}
+
+#[test]
+fn an_nmi_cleared_after_its_poll_is_still_taken_unless_between_steps() {
+    // Access 2 is the last cycle of the three-cycle instruction, access 1 the one before.
+    for (cleared_in, after) in [
+        (Some(2), "nmi"),
+        (Some(1), "instruction"),
+        (None, "instruction"),
+    ] {
+        let mut toy = Toy::new(3);
+        toy.event_at = Some((0, |frame| frame.request_non_maskable_interrupt()));
+        if let Some(at) = cleared_in {
+            toy.second_event_at = Some((at, |frame| frame.clear_non_maskable_interrupt()));
+        }
+        toy.step();
+        if cleared_in.is_none() {
+            toy.frame.clear_non_maskable_interrupt();
+        }
+        assert!(!toy.frame.non_maskable_interrupt_pending());
+        toy.step();
+        assert_eq!(
+            toy.log,
+            ["instruction", after],
+            "cleared in access {cleared_in:?}"
+        );
+    }
 }
 
 /// A part with an extra input, taken by overriding the boundary's choice.

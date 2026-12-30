@@ -80,6 +80,12 @@ FAULTS = {
         "        self.frame.deferred = Some(NO_POLL);\n    }",
         "    }",
     ),
+    # A hand-made state's skipped_poll (6502-python's 8f97d97): only a restored state shows it.
+    "skipped-poll-ignored": (
+        "frame.rs",
+        "                if polled & NO_POLL != 0 {\n",
+        "                if false {\n",
+    ),
     # halted_address (6502-python's a55e10f): caught by tests/halted_address.rs.
     "halted-address-never-set": (
         "core.rs",
