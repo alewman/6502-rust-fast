@@ -59,7 +59,7 @@ share of turbo's CPU thread on both.
 ## The gate
 
 ```text
-scripts/ladder.sh            # JOBS=6: about 50 s (the default is JOBS=4)
+scripts/ladder.sh            # 7 minutes with JOBS=3 on a busy machine (the default is JOBS=4)
 scripts/ladder.sh --faults   # the same, then the seeded faults
 scripts/seeded_faults.py     # every fault through every check
 scripts/ab.sh 1a7e134        # the core bench against 6502-rust, three layouts
@@ -111,5 +111,5 @@ third-party is committed.
 
 Continuous integration (`.github/workflows/ci.yml`, inherited from 6502-rust) runs the
 format check, the lints, `cargo test`, the two script tests, the digests' check, and 6502-rust's
-rungs 1, 3 and 4 with rung 2 on a sample. It does not run `tools/reflock`, the seeded faults or the timings; those are run by
-hand with the commands above.
+rungs 1, 3 and 4 with rung 2 on a sample. It does not run `tools/reflock`, the seeded faults or
+the timings; those are run by hand with the commands above.

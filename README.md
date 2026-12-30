@@ -77,18 +77,20 @@ faster where that matters.
 | --- | --- | --- |
 | Side by side with 6502-rust (`tools/reflock`) | both crates in one process: Dormann's test programs, 2,000 random programs and an NES-shaped loop, with random interrupts, stretched reads, resets and state swaps | 2,108 of 2,108 cases identical over 270 million steps and 946 million bus accesses: same accesses, same cycles, same state after every step |
 | 6502-rust's own rungs 1 to 5, run on this code | the test programs and the corpus 6502-rust passes, alone and side by side with 6502-python | the same counts as 6502-rust: 2,560,000 of 2,560,000 corpus cases a set, 4 of 4 and 11 of 11 side-by-side scenarios |
-| Seeded faults | 13 one-line faults put into the code one at a time | 13 of 13 caught: the checks can fail |
+| `cargo test`, with nothing fetched | 1,000 cases of every opcode on both parts and rung 4's scenarios, against digests of 6502-python's answers | this fork still gives the reference's answers; of 100 random one-place faults it noticed 90 |
+| Seeded faults | 16 one-line faults put into the code one at a time | 16 of 16 caught: the checks can fail |
 | Speed, three code layouts (`scripts/ab.sh`) | each side built three ways, timed in alternation | a change is kept only if it wins on every layout; a single build can win by luck of where the linker puts code |
 | Speed on the target | the NES emulator on a New 3DS, with and without this fork | about 1% (0.5% to 1.6%), measured on the device |
 
-The identity checks were last run in full on 2026-12-22, the timings on 2026-11-28; `src/` has
-changed in between only in comments and the formatting of the benchmark.
+The identity checks were last run in full on 2026-12-30, the timings on 2026-11-28; `src/` has
+changed in between by `halted_address` (timed on 2026-12-29: no overall change), in comments and
+in the formatting of the benchmark.
 [docs/status.md](docs/status.md) has every command, count and timing table;
 [docs/fast.md](docs/fast.md) describes the two changes and the side-by-side cases.
 
 ```console
-cargo test --release         # 6502-rust's rung 5 and the doc test: seconds, needs nothing else
-scripts/ladder.sh            # the whole gate; about 50 s with JOBS=6
+cargo test --release         # every opcode and rung 4 by digest, rung 5: seconds, needs nothing else
+scripts/ladder.sh            # the whole gate; 7 minutes with JOBS=3 on a busy machine
 scripts/seeded_faults.py     # every fault through every check
 scripts/ab.sh 1a7e134        # the benchmark against 6502-rust, three layouts
 ```
