@@ -47,6 +47,17 @@ above by lockstep scenarios / SingleStepTests as before).
 The two commits since `c1d07d6` (`17a4c92`, `3491eed`) add `scripts/ladder.sh` and
 documents; `git diff c1d07d6 3491eed -- src tests` is empty.
 
+## `cargo test` with nothing fetched, 2026-12-30
+
+Until now `cargo test` ran one opcode of the 256 (INX, in the doc test): of 185 random one-token
+faults in `src/*.rs` that compiled, it caught 5. `tests/digests.rs` adds 1,000 seeded cases of
+every opcode on each part (two steps, with requests, stretched reads, restored states and host
+calls between steps) and rung 4's eleven scenarios, against digests that
+`scripts/make_digests.py` takes from 6502-python at `828b619`. On a second list, drawn after the
+tests were written: **214 of 214** that compiled, the unchanged control passing; and all ten of
+`seeded_faults.py`'s. `cargo test --release`: 14 passed (4 of them new), 2 seconds (rustc 1.100.1).
+`src/bin/` was not sampled. The ladder and CI check that the digests are current.
+
 ## The rung scripts, 2026-12-30
 
 Three gates could pass with nothing checked, and no longer do; `scripts/test_scripts.py` (no

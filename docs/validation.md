@@ -43,6 +43,11 @@ address, and nothing is left behind after the step. `MOS6502.halted_address` in 
 reference; here it lives in `Frame` because a bus callback reaches the CPU only through the
 frame (the reason `dma_stalled` is there too).
 
+`cargo test` also compares digests: 1,000 seeded cases of every opcode on each part and rung 4's
+scenarios, against what 6502-python gave when `scripts/make_digests.py` wrote
+`tests/digests.txt`. It needs nothing fetched. It says which opcode differs, not how; rungs 2
+and 4 say how.
+
 What the rungs do not cover: rung 1 stops at 300,000 boundaries of each program (rung 3 runs
 them to the end, but in Rust alone, judged by the programs' own success traps); rung 2 runs
 one instruction a case with no interrupts; rung 4's scenarios are the eleven in

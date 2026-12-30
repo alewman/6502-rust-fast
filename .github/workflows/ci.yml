@@ -46,6 +46,8 @@ jobs:
           PYTHON=python scripts/fetch_6502python.sh
           external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_test_vectors.py
           external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_dormann_tests.py
+      - name: "tests/digests.txt is what the reference gives"
+        run: external/6502-python/.venv/bin/python scripts/make_digests.py --check
       - name: "rung 2: SingleStepTests, 100 cases an opcode, both sets"
         run: LIMIT=100 scripts/rung2.sh
       - name: "rung 3: Dormann natively"

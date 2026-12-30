@@ -9,7 +9,9 @@ with the reference's `first_trace_divergence`; a scenario passes when it
 prints `traces are identical`.
 
 `scenarios/` holds rung 4's, written by `scripts/make_scenarios.py` from the
-hand-assembled programs in it (nothing third-party). Rung 1's, which name the
+hand-assembled programs in it (nothing third-party). `cargo test` compares a digest
+of each one's trace with the reference's (`tests/digests.txt`), so a new or changed
+scenario needs `scripts/make_digests.py`. Rung 1's, which name the
 fetched Dormann binaries by path, are written to `external/scenarios/`.
 
 ## Format

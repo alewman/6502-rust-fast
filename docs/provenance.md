@@ -16,6 +16,7 @@ This file covers only what this repository adds.
 | `src/bin/sst.rs`, `src/bin/dormann.rs`, `src/bin/trace.rs` | own runners for the reference's oracles | MIT | clean |
 | `conformance/scenarios/*.json`, `scripts/make_scenarios.py` | hand-assembled programs written here | MIT | clean |
 | `scripts/*.py`, `scripts/*.sh` (lockstep, seeded faults, rungs, fetch) | own work; run 6502-python's own reader and fetchers | MIT | clean |
+| `tests/digests.rs`, `tests/digests.txt`, `scripts/make_digests.py` | own work; the digests are computed from 6502-python's answers to seeded cases | MIT | clean |
 | `tests/frame_part.rs` (a toy part on the frame) | own work | MIT | clean |
 | `tests/halted_address.rs` | 6502-python's `tests/test_halted_address.py`, ported | MIT (same family) | clean |
 

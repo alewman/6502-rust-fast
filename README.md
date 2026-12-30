@@ -98,11 +98,14 @@ three more (`halted-address-never-set`, `halted-address-not-cleared`,
 runs too). All of this was last run in full at the `halted_address` commit on 2026-12-29
 (`scripts/ladder.sh --faults`); the ten earlier rungs were last run in full at `c1d07d6` on
 2026-12-02.
+Since 2026-12-30 `cargo test` alone, with nothing fetched, runs 1,000 cases of every opcode on
+both parts and rung 4's scenarios, and compares digests of the results with the reference's
+(`tests/digests.txt`): it catches the ten faults of 2026-12-02 too, and 214 of 214 others drawn at random.
 [docs/status.md](docs/status.md) has every command, count, commit and date;
 [docs/validation.md](docs/validation.md) has the pinned versions and the detail.
 
 ```console
-cargo test --release                      # rung 5 and the doc test: seconds, needs nothing else
+cargo test --release                      # all 256 opcodes and rung 4 by digest, rung 5: needs nothing else
 PYTHON=pypy3 scripts/fetch_6502python.sh  # the reference at its pinned commit, into external/
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_test_vectors.py
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_dormann_tests.py  # needs cc65

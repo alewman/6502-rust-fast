@@ -5,6 +5,7 @@
 #   cargo fmt --check;
 #   cargo clippy --release --all-targets -D warnings;
 #   cargo test --release (rung 5 and the other tests); scripts/test_scripts.py;
+#   make_digests.py --check (tests/digests.txt is what the reference gives);
 #   rung1.sh to rung5.sh (README, "Certification").
 # --faults then runs scripts/seeded_faults.py, which must catch every fault.
 #
@@ -64,6 +65,9 @@ nice cargo test -q --release --manifest-path "$ROOT/Cargo.toml"
 
 step "test_scripts.py"
 nice python3 "$ROOT/scripts/test_scripts.py"
+
+step "make_digests.py --check"
+nice "$PYTHON" "$ROOT/scripts/make_digests.py" --check
 
 step "rung 1: Dormann in lockstep with 6502-python"
 nice "$ROOT/scripts/rung1.sh" "$DORMANN" "$PYTHON"
