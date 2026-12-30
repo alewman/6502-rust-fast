@@ -4,7 +4,7 @@
 This crate is a fork of [6502-rust](https://github.com/alewman/6502-rust) at main `1a7e134`
 (MIT, same author), with its history. 6502-rust is a transcription of 6502-python `741419a`
 (828b619 after its history rewrite, the same tree), with `halted_address` from `a55e10f`
-(pin `e309030`). Its `docs/provenance.md` (audit wave 1)
+and a restored state's `skipped_poll` from `8f97d97` (pin `5d594c2`). Its `docs/provenance.md` (audit wave 1)
 gives every part a verdict of **clean**: no GPL or LGPL code, and no emulator source behind the
 core. Those verdicts carry over. This file covers what the fork adds or changes.
 

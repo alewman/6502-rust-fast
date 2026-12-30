@@ -18,7 +18,7 @@ captured from a chip).
 
 | What | Version |
 | --- | --- |
-| 6502-python (the reference) | `e309030` (main, 2026-12-28), which `scripts/fetch_6502python.sh` checks out. The crate was transcribed from `741419a` (the merge of PR #9: tooling hooks; with the DMA and stall hooks of PR #7; named `828b619` since the reference's history rewrite of 2026-11-21, the same tree); `halted_address` is from `a55e10f`, 2026-12-28. a2600-python pins an earlier revision (tag `a2600-rust-pin-1`) |
+| 6502-python (the reference) | `5d594c2` (2026-12-30), which `scripts/fetch_6502python.sh` checks out. The crate was transcribed from `741419a` (the merge of PR #9: tooling hooks; with the DMA and stall hooks of PR #7; named `828b619` since the reference's history rewrite of 2026-11-21, the same tree); `halted_address` is from `a55e10f`, 2026-12-28, and the rule for a restored `skipped_poll` from `8f97d97`, 2026-12-30. a2600-python pins an earlier revision (tag `a2600-rust-pin-1`) |
 | Trace schema | version 1 (6502-python `docs/trace-schema.md`) |
 | SingleStepTests 65x02 | revision `2f6980a2d95757486c7bee24355c360e40e2a224` |
 | Klaus Dormann's tests | functional `6502_functional_test.bin` SHA-256 `fa12bfc7…01953fd`; decimal (amb5l's ca65 port, assembled with cc65 2.19) SHA-256 `b179ca4c…6ca43f` |
@@ -36,7 +36,7 @@ the reference's own `first_trace_divergence` compares the two.
 | 2 | SingleStepTests: "6502" on `Mos6502`, "nes6502" on the RP2A03: registers, P (B excluded, as the reference does), RAM, cycles and every bus cycle | `6502: 2560000 passed, 0 failed`; `nes6502: 2560000 passed, 0 failed` | `rung2.sh` |
 | 3 | Dormann natively | functional: trap at `$3469` after 30,646,177 instructions (the reference's count); decimal: trap at `$044B`, ERROR = 0 | `rung3.sh` |
 | 4 | Interrupts, resets, JAM and DMA stalls in lockstep: the hand-assembled interrupt workout under seeded random IRQ/NMI requests between steps and inside bus cycles (two changes in one cycle included), stalled reads with requests in their halted cycles, resets; JAM then reset; SHA/SHX/SHY/TAS with cycle N stretched | 11 of 11 scenarios `traces are identical` (one workout: 1,353 IRQs, 706 NMIs, 11 resets in 20,000 boundaries) | `rung4.sh` |
-| 5 | The frame carries a part that is not the NMOS 6502 | 9 tests pass | `rung5.sh` |
+| 5 | The frame carries a part that is not the NMOS 6502 | 11 tests pass | `rung5.sh` |
 
 `tests/halted_address.rs` (part of `cargo test`, not a rung) is the reference's
 `tests/test_halted_address.py` over all 244 opcodes that do not stop the CPU: the first read
@@ -79,7 +79,7 @@ by hand.
 ## Reproducing
 
 ```text
-PYTHON=pypy3 scripts/fetch_6502python.sh       # 6502-python at 828b619 into external/, with a venv
+PYTHON=pypy3 scripts/fetch_6502python.sh       # 6502-python at its pin into external/, with a venv
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_test_vectors.py
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_dormann_tests.py   # decimal needs cc65's ca65
 scripts/rung1.sh

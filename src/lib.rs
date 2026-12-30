@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! A Rust NMOS 6502 core transcribed from
-//! [6502-python](https://github.com/alewman/6502-python) at `e309030` and
+//! [6502-python](https://github.com/alewman/6502-python) at `5d594c2` and
 //! proven equivalent to it at every processor boundary.
 //!
 //! Each module is the transcription of one `sixfiveohtwo/*.py` module, with

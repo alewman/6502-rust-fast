@@ -27,8 +27,8 @@ BREAKS. Any fault MISSED, NOT JUDGED or BREAKS makes the exit non-zero.
 
 REFERENCE, VECTORS and DORMANN say where the inputs are, as for ladder.sh.
 Faults 1-10 are 6502-rust's own (its scripts/seeded_faults.py), carried to
-this tree's text; the rest are in the functions this fork changed, and three
-for halted_address.
+this tree's text; the rest are in the functions this fork changed, three
+for halted_address and one for a restored skipped_poll.
 """
 
 from __future__ import annotations
@@ -115,6 +115,12 @@ FAULTS: dict[str, tuple[str, str, str]] = {
         "control.rs",
         "        self.interrupt(vector, (self.p | U) & !B);",
         "        self.interrupt(vector, self.p | U | B);",
+    ),
+    # A hand-made state's skipped_poll (6502-python's 8f97d97): only a restored state shows it.
+    "skipped-poll-ignored": (
+        "frame.rs",
+        "                if polled & NO_POLL != 0 {\n",
+        "                if false {\n",
     ),
     # halted_address (6502-python's a55e10f): caught by the tests check.
     "halted-address-never-set": (

@@ -11,7 +11,7 @@ frame each bus callback sees is the same, interrupts are taken at the same bound
 `CpuState` is the same at every boundary, so save states can be exchanged either way. The
 gate (`scripts/ladder.sh`) checks all of it against 6502-rust, and through 6502-rust's own
 rungs against 6502-python. That is fidelity to the two parents, not evidence about the chip.
-`halted_address` (6502-python `a55e10f`, pin `e309030`) is carried here as in 6502-rust:
+`halted_address` (6502-python `a55e10f`) is carried here as in 6502-rust:
 `Frame::halted_address` holds the corrected address of a page-crossing indexed read while that
 read is made; `tests/halted_address.rs` is the reference's test over the 244 non-JAM opcodes.
 

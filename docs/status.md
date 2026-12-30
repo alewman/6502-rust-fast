@@ -6,9 +6,24 @@ the fast tier (`x-rust-fast`) of 6502-rust. Every identity count below is fideli
 6502-rust and 6502-python; none is evidence about the chip. What the fork changes and what
 its gate compares is in [fast.md](fast.md).
 
+## A restored `skipped_poll`, 2026-12-30
+
+6502-rust is merged up to `c021e4d` (6502-python `8f97d97` and `6e038b2`; the pin is `5d594c2`): a
+hand-made state with `skipped_poll` set takes nothing at the next boundary, whatever is requested. No
+state the core captures is like that. `src/frame.rs`, `tests/digests.txt` and `tests/frame_part.rs` are
+6502-rust's, byte for byte.
+
+Run on the merged tree (reference `5d594c2`, CPython 3.14.4): fmt and clippy clean; `cargo test
+--release` 17 passed (digests 4, frame_part 11, halted_address 1, doc test 1); `test_scripts.py` 8,
+`test_gate.py` 11; the digests current; rung 4, 11 of 11; rung 5, 11 tests. `seeded_faults.py --only
+skipped-poll-ignored`: the unchanged source and the changed comment pass every check, `tools/reflock`'s
+2,108 cases among them; the fault is caught by `cargo test` alone (`tools/reflock` restores only
+captured states). NOT RUN: `scripts/ladder.sh`, the other sixteen faults, and **any timing**:
+`boundary_interrupt` has one more test, when the last step left something polled.
+
 ## Digests and a stricter gate, 2026-12-30
 
-6502-rust is merged up to `15c22e9`. `src/` is unchanged, so nothing was timed. `tests/digests.rs`,
+6502-rust was merged up to `15c22e9`. `src/` was unchanged, so nothing was timed. `tests/digests.rs`,
 `tests/digests.txt` (byte for byte 6502-rust's), `scripts/make_digests.py` and
 `scripts/test_scripts.py` came over. `cargo test --release` with nothing fetched is now 15 of 15
 (digests 4, frame_part 9, halted_address 1, doc test 1).
