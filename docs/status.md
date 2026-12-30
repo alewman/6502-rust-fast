@@ -4,12 +4,32 @@
 Every rung, its command, its count, and the commit and date it was measured. This
 repository is the transcription tier (`x-rust`) of 6502-python. It was built from the
 reference's `741419a`, named `828b619` after that repository's history rewrite of
-2026-11-21 (the same tree); `halted_address` is from `a55e10f` and the pin is now `e309030`
-(main, 2026-12-28).
+2026-11-21 (the same tree); `halted_address` is from `a55e10f`, the rule for a restored
+`skipped_poll` from `8f97d97`, and the pin is now `5d594c2` (2026-12-30).
 
 Every count is fidelity: this core against the reference, or against the test programs the
 reference passes. The hardware evidence is the reference's, and "matches the Python" is not
 "matches the hardware". What each rung covers is in [validation.md](validation.md).
+
+## A restored `skipped_poll`, 2026-12-30
+
+6502-python `8f97d97` and `6e038b2`, carried; the pin moves from `e309030` to `5d594c2`. A state with
+`skipped_poll` set whose `polled_*` fields do not mention a pending request took that request at the
+next boundary; its `docs/cpu-state.md` says that boundary takes nothing. Only a hand-made state is
+like that: the core captures `Some(false)` for what is pending, so no run from a captured state
+changes. `clear_non_maskable_interrupt`'s comment now says when it comes too late; its code is as it was.
+
+Two tests in `tests/frame_part.rs`: all 432 states of the request and poll fields (it failed before the
+change), and an NMI cleared in the last cycle, the cycle before and between steps (it passed before
+too). The 512 opcode digests move, because one restored state in four has `skipped_poll` set. With it
+held false in the generator, `e309030` and `5d594c2` give the same file; the eleven scenarios' digests
+do not move.
+
+Run at `0c3ec20` (rustc stable, CPython 3.14.4): fmt and clippy clean; `cargo test --release` 17 passed
+(digests 4, frame_part 11, halted_address 1, doc test 1); `test_scripts.py` 8; the digests current; rung
+4, 11 of 11; rung 5, 11 tests; `seeded_faults.py --only skipped-poll-ignored`: the two controls pass
+and the fault is caught by `cargo test`. NOT RUN here: rungs 1 to 3 in full and the other
+thirteen faults (`scripts/ladder.sh --faults`).
 
 ## halted_address, 2026-12-29
 
@@ -58,8 +78,9 @@ tests were written: **214 of 214** that compiled, the unchanged control passing;
 `seeded_faults.py`'s. `cargo test --release`: 14 passed (4 of them new), 2 seconds (rustc 1.100.1).
 `src/bin/` was not sampled. The ladder and CI check that the digests are current.
 
-The digests were taken at the older pin `828b619` and again at today's, `e309030`: the same file,
-byte for byte (sha256 `1d9e0bed...`).
+The digests were taken at the older pin `828b619` and again at `e309030`: the same file,
+byte for byte (sha256 `1d9e0bed...`). At `5d594c2` they are another file (`f44fb2dc...`; the first
+section says why).
 
 `scripts/seeded_faults.py` counted any exit but 0 as a catch, so an empty corpus "caught" every
 fault. It now runs the unchanged source and a changed comment first, and tells a verdict from a
@@ -100,7 +121,7 @@ The seeded faults were not rerun.
 
 ## Upstream and downstream
 
-- 6502-python's main is `e309030` (2026-12-28): the licence headers, documents and a fetch
+- The pin is `5d594c2` (2026-12-30), carried here the same day. Before it `e309030` (2026-12-28): the licence headers, documents and a fetch
   script since `e434b65`, and `halted_address` (`a55e10f`), carried here on 2026-12-29.
 - 6502-rust-fast forked at `1a7e134` and has merged up to the commit that wrote this line
   (2026-12-22). `scripts/ladder.sh` and the pages it words for itself (README, this one,

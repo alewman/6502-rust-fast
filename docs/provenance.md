@@ -4,8 +4,8 @@
 This crate is a transcription of
 [6502-python](https://github.com/alewman/6502-python) at `741419a` (named
 `828b619` since that repository's history rewrite of 2026-11-21, the same
-tree), with `halted_address` from `a55e10f` (pin `e309030`; MIT, same
-author), so its core inherits that repository's verdicts
+tree), with `halted_address` from `a55e10f` and a restored state's
+`skipped_poll` from `8f97d97` (pin `5d594c2`; MIT, same author), so its core inherits that repository's verdicts
 (6502-python `docs/provenance.md`, audit wave 1, 2026-11-13: every part
 **clean**, no GPL or LGPL code and no emulator source behind the core).
 This file covers only what this repository adds.
