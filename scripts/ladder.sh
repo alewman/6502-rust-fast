@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 # The transcription's gate: every kept change passes all of it. In order, and
 # stopping at the first step that fails:
+#   the reference is at the commit scripts/fetch_6502python.sh names;
 #   cargo fmt --check;
 #   cargo clippy --release --all-targets -D warnings;
 #   cargo test --release (rung 5 and the other tests); scripts/test_scripts.py;
@@ -53,6 +54,13 @@ echo "commit $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --qui
     "reference $(git -C "$REFERENCE" rev-parse --short HEAD 2>/dev/null || echo none)," \
     "vectors $VECTORS, dormann $DORMANN," \
     "$(rustc --version)"
+
+step "the reference is at its pin"
+PIN=$(sed -n 's/^COMMIT=//p' "$ROOT/scripts/fetch_6502python.sh")
+if [ "$(git -C "$REFERENCE" rev-parse HEAD 2>/dev/null)" != "$PIN" ] || ! git -C "$REFERENCE" diff --quiet HEAD -- src; then
+    echo "$REFERENCE is not a clean 6502-python at $PIN: run scripts/fetch_6502python.sh" >&2
+    exit 2
+fi
 
 step "cargo fmt --check"
 nice cargo fmt --manifest-path "$ROOT/Cargo.toml" --check

@@ -58,6 +58,14 @@ tests were written: **214 of 214** that compiled, the unchanged control passing;
 `seeded_faults.py`'s. `cargo test --release`: 14 passed (4 of them new), 2 seconds (rustc 1.100.1).
 `src/bin/` was not sampled. The ladder and CI check that the digests are current.
 
+The digests were taken at the older pin `828b619` and again at today's, `e309030`: the same file,
+byte for byte (sha256 `1d9e0bed...`).
+
+`scripts/seeded_faults.py` counted any exit but 0 as a catch, so an empty corpus "caught" every
+fault. It now runs the unchanged source and a changed comment first, and tells a verdict from a
+time limit, a kill, missing input (NOT JUDGED) and a fault that does not build (BREAKS).
+`scripts/ladder.sh` now refuses a reference that is not at the pin.
+
 ## The rung scripts, 2026-12-30
 
 Three gates could pass with nothing checked, and no longer do; `scripts/test_scripts.py` (no
