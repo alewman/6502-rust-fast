@@ -94,7 +94,7 @@ nice "$ROOT/scripts/rung5.sh"
 
 if [ "$FAULTS" = 1 ]; then
     step "seeded faults"
-    nice python3 "$ROOT/scripts/seeded_faults.py" --vectors "$VECTORS" --dormann "$DORMANN"
+    nice python3 "$ROOT/scripts/seeded_faults.py" --vectors "$VECTORS" --dormann "$DORMANN" --python "$PYTHON"
 fi
 
 step "done"

@@ -12,7 +12,7 @@ go first and must both pass, or nothing is concluded. Only a check that ran to
 its end and said no has caught a fault: a time limit, a kill or missing input
 is NOT JUDGED, and a fault that does not build BREAKS. Neither counts as caught.
 
-    seeded_faults.py --vectors DIR --dormann DIR [--work DIR] [--only NAME]
+    seeded_faults.py --vectors DIR --dormann DIR [--python REFERENCE_PYTHON] [--work DIR] [--only NAME]
 """
 
 from __future__ import annotations
@@ -158,7 +158,7 @@ def judge(tree: Path, name: str, args, limits: dict[str, float], times: dict[str
                     str(args.dormann / "bin_files" / "6502_functional_test.bin"),
                     str(args.dormann / "6502_decimal_test.bin")],
         "lockstep scenarios": [sys.executable, str(ROOT / "scripts" / "lockstep.py"), *scenarios,
-                               "--rust", str(binaries / "trace"), "--traces", str(args.work / "traces" / name)],
+                               "--python", args.python, "--rust", str(binaries / "trace"), "--traces", str(args.work / "traces" / name)],
         "cargo test": ["cargo", "test", *cargo],
     }  # fmt: skip
     for check, command in checks.items():
@@ -175,6 +175,8 @@ def main() -> int:
     parser.add_argument("--vectors", type=Path, required=True)
     parser.add_argument("--dormann", type=Path, required=True)
     parser.add_argument("--work", type=Path, default=ROOT / "external" / "faults")
+    parser.add_argument("--python", default=str(ROOT / "external" / "6502-python" / ".venv" / "bin" / "python"),
+                        help="the reference's interpreter, for lockstep.py")  # fmt: skip
     parser.add_argument("--only", choices=list(FAULTS))
     args = parser.parse_args()
     for path in (args.vectors, args.dormann / "bin_files" / "6502_functional_test.bin",
