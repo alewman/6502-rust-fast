@@ -46,7 +46,8 @@ class Verdicts(unittest.TestCase):
 
     def test_a_check_that_says_no(self):
         self.check("reflock", 1, REFLOCK.format(2107), "fail")
-        self.check("sst", 1, SST.format("25599 passed, 1 failed"), "fail")
+        sst = SST.format("25599 passed, 1 failed").replace("\nnes", "\n  1d 5a 06: cycles is 5, expected 4\nnes")
+        self.check("sst", 1, "  1d 5a 06: cycles is 5, expected 4\n" + sst, "fail")
         self.check("dormann", 1, DORMANN.format("FAILED: see the test's listing"), "fail")
         self.check("dormann", 101, "panicked at src/bin/dormann.rs:9:9:\nno trap within 40000000 instructions", "fail")
         self.check("rung4", 1, 'jam: {\n "index": 3\n}\n10 of 11 scenarios identical\n', "fail")

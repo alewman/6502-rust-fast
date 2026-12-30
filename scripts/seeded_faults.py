@@ -141,17 +141,16 @@ LIMIT_FACTOR, LIMIT_FLOOR = 10, 60.0  # a check's time limit: times its time on 
 FIRST_LIMIT = 3600.0  # for a build, and for each check on the unchanged copy
 
 # What a check prints when it ran to its end: all of it passed (exit 0), or it says no.
-SST = r"^6502: {0} / 25600 cases\nnes6502: {0} / 25600 cases$"
 PASSED = {
     "reflock": r"^2108 of 2108 cases identical; .*",
-    "sst": SST.format("25600 passed, 0 failed"),
+    "sst": r"^6502: 25600 passed, 0 failed / 25600 cases\nnes6502: 25600 passed, 0 failed / 25600 cases$",
     "dormann": r"^functional: .*\(success\)\ndecimal: .* ERROR = 0 \(success\)$",
     "rung4": r"^11 of 11 scenarios identical$",
     "tests": r"^test result: ok\. \d+ passed; 0 failed; \d+ ignored",
 }
 SAID_NO = {
     "reflock": (1, r"^\d+ of 2108 cases identical; |a valid state: "),
-    "sst": (1, SST.format(r"\d+ passed, \d+ failed")),
+    "sst": (1, r"^6502: \d+ passed, \d+ failed / 25600 cases\n(?s:.*)^nes6502: \d+ passed, \d+ failed / 25600 cases$"),
     "dormann": (1, r"^functional: .*\ndecimal: .*ERROR = |no trap within "),
     "rung4": (1, r"^\S+: \{$"),  # a divergence, not "failed" or "wrote N boundaries"
     # A test's own assertion, but not the one that says a program did not end well.
@@ -174,7 +173,7 @@ def verdict(check: str, code: int, output: str, tree: Path) -> str:
     core = "|".join(p.stem for p in (ROOT / "src").glob("*.rs"))
     if code in (1, 101) and re.search(rf"panicked at (?:{re.escape(str(tree))}/)?src/(?:{core})\.rs:", output):
         return "fail"
-    return f"exit {code}: {output.strip()[-300:]}"
+    return f"exit {code}: {' '.join(output.split())[-300:]}"
 
 
 def run(command: list[str], limit: float, env: dict[str, str] | None = None) -> tuple[int | None, str, float]:
@@ -241,7 +240,7 @@ def build(tree: Path, target: Path, jobs: int, env: dict[str, str]) -> str:
             continue
         if code == 101 and "could not compile" in output and not re.search(NO_JUDGE, output):
             return f"BREAKS (does not build): {output.strip()[-800:]}"
-        return f"NOT JUDGED (the build: {'past its time limit' if code is None else f'exit {code}'}): {output.strip()[-300:]}"
+        return f"NOT JUDGED (the build: {'past its time limit' if code is None else f'exit {code}'}): {' '.join(output.split())[-300:]}"
     return ""
 
 
