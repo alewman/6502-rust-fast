@@ -53,7 +53,7 @@ DORMANN=${DORMANN:-$(first "$REFERENCE/tests/dormann/bin_files" "$UP/6502-python
 DORMANN=${DORMANN%/bin_files}
 PYTHON=$REFERENCE/.venv/bin/python
 export JOBS=${JOBS:-4}
-export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$JOBS}
+export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$JOBS} RUST_TEST_THREADS=${RUST_TEST_THREADS:-$JOBS}
 SKIP_PYTHON=${SKIP_PYTHON:-0}
 
 # ends_with TEXT COMMAND...: the command must exit 0 and its last line must begin with TEXT.

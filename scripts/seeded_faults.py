@@ -28,7 +28,8 @@ BREAKS. Any fault MISSED, NOT JUDGED or BREAKS makes the exit non-zero.
 REFERENCE, VECTORS and DORMANN say where the inputs are, as for ladder.sh.
 Faults 1-10 are 6502-rust's own (its scripts/seeded_faults.py), carried to
 this tree's text; the rest are in the functions this fork changed, three
-for halted_address and one for a restored skipped_poll.
+for halted_address, one for a restored skipped_poll, and three (2026-12-31)
+for the reference's interrupt-polling, interrupt and DMA-stall tests.
 """
 
 from __future__ import annotations
@@ -137,6 +138,26 @@ FAULTS: dict[str, tuple[str, str, str]] = {
         "core.rs",
         "            self.frame.halted_address = Some(address);\n",
         "            self.frame.halted_address = Some((base & 0xFF00) | (address & 0xFF));\n",
+    ),
+    # The reference's interrupt-polling, interrupt and DMA-stall tests (2026-12-31), one fault
+    # per group, carried to this tree's text as in 6502-rust.
+    # next_boundary's skipped_poll (tests/interrupt_polling.rs, hand-made state: docs/cpu-state.md).
+    "next-boundary-ignores-skipped-poll": (
+        "trace.rs",
+        "    if state.skipped_poll {\n        return BoundaryKind::Instruction;\n    }\n",
+        "",
+    ),
+    # Mos6502::halted() (tests/interrupts.rs): no other test reads the query.
+    "halted-query-false": (
+        "cpu.rs",
+        "    pub fn halted(&self) -> bool {\n        self.frame.halted\n    }\n",
+        "    pub fn halted(&self) -> bool {\n        false\n    }\n",
+    ),
+    # dma_stalled is the host's flag, not in CpuState (tests/dma_stall.rs): the core sets it.
+    "dma-flag-set-by-core": (
+        "undocumented.rs",
+        "        let stored = if self.frame.dma_stalled { value } else { anded };\n        self.write(address, stored);\n",
+        "        let stored = if self.frame.dma_stalled { value } else { anded };\n        self.write(address, stored);\n        self.frame.dma_stalled = true;\n",
     ),
 }
 
@@ -269,7 +290,8 @@ def judge(tree: Path, args, inputs, limits: dict[str, float], times: dict[str, f
         "rung4": [sys.executable, str(ROOT / "scripts" / "lockstep.py"), *scenarios,
                   "--rust", str(binaries / "trace"), "--python", str(python),
                   "--jobs", jobs, "--traces", str(args.work / "traces" / tree.name)],
-        "tests": ["cargo", "test", "-j", jobs, "--release", "-q", "--manifest-path", str(tree / "Cargo.toml")],
+        "tests": ["cargo", "test", "-j", jobs, "--release", "-q", "--manifest-path", str(tree / "Cargo.toml"),
+                  "--", "--test-threads", jobs],
     }  # fmt: skip
     if args.no_python:
         del checks["rung4"]
