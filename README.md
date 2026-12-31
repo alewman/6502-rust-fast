@@ -91,13 +91,29 @@ of a page-crossing indexed access (abs,X; abs,Y; (zp),Y) carries the corrected a
 `Frame::halted_address` for the length of that read, and every other read carries `None`
 (6502-python `a55e10f`).
 
-Thirteen one-line faults were also put into the code one at a time and the gate caught all
-thirteen, which shows the checks can fail: the ten of 2026-12-02 and, with `halted_address`,
+`tests/interrupt_polling.rs` (22 tests), `tests/interrupts.rs` (12 tests) and
+`tests/dma_stall.rs` (5 tests), also part of `cargo test`, are the reference's
+`tests/test_interrupt_polling.py` (22 tests), `tests/test_interrupts.py` (13) and
+`tests/test_dma_stall.py` (5) on the real `Mos6502` core: when an interrupt raised from a bus
+callback is polled in every cycle of fifteen instruction shapes, at both branch polling points
+and during stalled reads; reset, IRQ, NMI, BRK and JAM cycle by cycle; and SHA, SHX, SHY and
+TAS under a DMA-stretched cycle. One of the 40,
+`test_old_single_object_bus_gets_a_message_naming_the_new_form`, cannot be said through the
+Rust interface (the `Bus` trait has required both `read` and `write` since the first commit,
+so there is no single-object form to refuse), and `tests/interrupts.rs` says so where it
+would sit.
+
+Seventeen one-line faults were also put into the code one at a time and the gate caught all
+seventeen, which shows the checks can fail: the ten of 2026-12-02, with `halted_address`
 three more (`halted-address-never-set`, `halted-address-not-cleared`,
-`halted-address-uncorrected`, caught by `cargo test`, which `scripts/seeded_faults.py` now
-runs too). All of this was last run in full at the `halted_address` commit on 2026-12-29
-(`scripts/ladder.sh --faults`); the ten earlier rungs were last run in full at `c1d07d6` on
-2026-12-02.
+`halted-address-uncorrected`), `skipped-poll-ignored` with 6502-python's `8f97d97` on
+2026-12-30, and on 2026-12-31 three more, one per new test file, each caught only by its new
+test: `next-boundary-ignores-skipped-poll` (by `capture_and_restore_carry_a_skipped_poll`),
+`halted-query-false` (by `jam_stops_the_cpu_until_reset_and_ignores_interrupts`) and
+`dma-flag-set-by-core` (by `the_core_never_sets_it_itself`). All seventeen were last run in
+full at `e70e648` on 2026-12-31 (`scripts/ladder.sh --faults`, 174 s; the three of 2026-12-31
+pass every rung and are caught by `cargo test`); before that at the `halted_address` commit on
+2026-12-29; the ten earlier rungs were last run in full at `c1d07d6` on 2026-12-02.
 Since 2026-12-30 `cargo test` alone, with nothing fetched, runs 1,000 cases of every opcode on
 both parts and rung 4's scenarios, and compares digests of the results with the reference's
 (`tests/digests.txt`): it catches the ten faults of 2026-12-02 too, and 214 of 214 others drawn at random.
@@ -112,7 +128,7 @@ PYTHON=pypy3 scripts/fetch_6502python.sh  # the reference at its pinned commit, 
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_test_vectors.py
 external/6502-python/.venv/bin/python external/6502-python/scripts/fetch_dormann_tests.py  # needs cc65
 scripts/ladder.sh                         # format, lints, tests, rungs 1 to 5; needs rustup
-scripts/ladder.sh --faults                # the same, then the fourteen seeded faults
+scripts/ladder.sh --faults                # the same, then the seventeen seeded faults
 ```
 
 The full ladder with faults took 47 minutes on three shared CPUs; rung 2 over the whole

@@ -19,6 +19,7 @@ This file covers only what this repository adds.
 | `tests/digests.rs`, `tests/digests.txt`, `scripts/make_digests.py` | own work; the digests are computed from 6502-python's answers to seeded cases | MIT | clean |
 | `tests/frame_part.rs` (a toy part on the frame) | own work | MIT | clean |
 | `tests/halted_address.rs` | 6502-python's `tests/test_halted_address.py`, ported | MIT (same family) | clean |
+| `tests/interrupt_polling.rs`, `tests/interrupts.rs`, `tests/dma_stall.rs` | 6502-python's `tests/test_interrupt_polling.py` (22 tests), `tests/test_interrupts.py` (13) and `tests/test_dma_stall.py` (5), ported; one Python test has no Rust counterpart (the file says why) and one Rust assertion is hand-made from docs/cpu-state.md | MIT (same family) | clean |
 
 Fixtures: SingleStepTests 65x02 (MIT) and Klaus Dormann's / Bruce Clark's
 tests (GPL-3.0, run as programs) are fetched by the reference's scripts into

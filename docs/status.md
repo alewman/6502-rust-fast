@@ -11,6 +11,37 @@ Every count is fidelity: this core against the reference, or against the test pr
 reference passes. The hardware evidence is the reference's, and "matches the Python" is not
 "matches the hardware". What each rung covers is in [validation.md](validation.md).
 
+## The reference's interrupt, polling and DMA-stall tests, ported, 2026-12-31
+
+`src/` is unchanged. `tests/interrupt_polling.rs` (22 tests), `tests/interrupts.rs` (12) and
+`tests/dma_stall.rs` (5) are 6502-python's `tests/test_interrupt_polling.py` (22),
+`tests/test_interrupts.py` (13) and `tests/test_dma_stall.py` (5) on the real `Mos6502` core
+(commit `e70e648`): every expected value is the one the Python test takes from the source it
+names (NESdev "CPU interrupts", PM section 9.2, HM p. A-11, NMS pp. 47-55 and 83). One of the
+40, `test_old_single_object_bus_gets_a_message_naming_the_new_form`, cannot be said through the
+Rust `Bus` trait (both callbacks are required since the first commit; there is no single-object
+form to refuse), and `tests/interrupts.rs` says so where it would sit. One Rust-side assertion
+is hand-made, in `capture_and_restore_carry_a_skipped_poll`: `docs/cpu-state.md` says a state
+whose `skipped_poll` is set takes nothing at the next boundary, and the captured states in the
+Python test always mask the pending request in their `polled_*` fields, so only a hand-made
+state makes `trace::next_boundary` show that rule.
+
+Three planted faults joined `scripts/seeded_faults.py` (seventeen in all), one per new file,
+each passing every rung (SingleStepTests sample, Dormann, lockstep scenarios) and the older
+unit tests, and caught only by its new test: `next-boundary-ignores-skipped-poll` (by
+`capture_and_restore_carry_a_skipped_poll`), `halted-query-false` (by
+`jam_stops_the_cpu_until_reset_and_ignores_interrupts`; no earlier test read
+`Mos6502::halted()`) and `dma-flag-set-by-core` (by `the_core_never_sets_it_itself`;
+`dma_stalled` is the host's flag and not part of `CpuState`).
+
+Gate `scripts/ladder.sh --faults` at `e70e648` (2026-12-31, WSL Ubuntu 24.04, rustc 1.100.1,
+reference 6502-python `5d594c2` on PyPy 7.3.23, `JOBS=4`, 174 s): fmt and clippy clean;
+`cargo test --release` 57 passed (digests 4, dma_stall 5, frame_part 12, halted_address 1,
+interrupt_polling 22, interrupts 12, doc 1); `test_scripts.py` 8; `test_gate.py` 11; digests
+current; rung 1 4 of 4; rung 2 2,560,000 passed on each set, 0 failed; rung 3 both success
+traps; rung 4 11 of 11; rung 5 12 tests; seeded faults **17 caught, 0 missed** (the three new
+ones by `cargo test`, the rungs before it passing).
+
 ## JOBS bounds the fault runner too, 2026-12-31
 
 `src/` is unchanged. `scripts/seeded_faults.py` ran `lockstep.py` with its default of 8 at a time, `sst` with 8

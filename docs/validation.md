@@ -43,6 +43,17 @@ address, and nothing is left behind after the step. `MOS6502.halted_address` in 
 reference; here it lives in `Frame` because a bus callback reaches the CPU only through the
 frame (the reason `dma_stalled` is there too).
 
+`tests/interrupt_polling.rs` (22 tests), `tests/interrupts.rs` (12 tests) and `tests/dma_stall.rs`
+(5 tests) are the reference's `tests/test_interrupt_polling.py` (22 tests),
+`tests/test_interrupts.py` (13) and `tests/test_dma_stall.py` (5), ported to the real `Mos6502`
+core (2026-12-31): when an interrupt raised from a bus callback is polled in every cycle of
+fifteen instruction shapes, the two branch polling points and stalled reads; reset, IRQ, NMI,
+BRK and JAM cycle by cycle; and SHA, SHX, SHY and TAS under a DMA-stretched cycle. One of the 40,
+`test_old_single_object_bus_gets_a_message_naming_the_new_form`, cannot be said through the Rust
+interface: the `Bus` trait has required both `read` and `write` since the first commit, so there
+is no single-object form to refuse and a missing method is a compile error, not a Python
+`TypeError`; `tests/interrupts.rs` says so where it would sit.
+
 `cargo test` also compares digests: 1,000 seeded cases of every opcode on each part and rung 4's
 scenarios, against what 6502-python gave when `scripts/make_digests.py` wrote
 `tests/digests.txt`. It needs nothing fetched. It says which opcode differs, not how; rungs 2
@@ -55,11 +66,17 @@ one instruction a case with no interrupts; rung 4's scenarios are the eleven in
 
 ## Seeded faults
 
-`scripts/seeded_faults.py`: ten one-line faults in the poll, the branch's poll, the stall
-hooks, CLI's delay, NMI hijacking, BRK's skipped poll, the DMA AND and decimal flags, each
-built and run through the rungs: **10 caught, 0 missed**. Nine are caught only by the
-lockstep scenarios (SingleStepTests runs one instruction with no interrupts); the first run
-missed one (a request changed twice in one cycle), and rung 4 now makes such pairs.
+`scripts/seeded_faults.py`: one-line faults in the poll, the branch's poll, the stall hooks,
+CLI's delay, NMI hijacking, BRK's skipped poll, the DMA AND and decimal flags, the
+`halted_address` field and a restored state's `skipped_poll`; and (2026-12-31) one per group of
+the tests carried from the reference's interrupt-polling, interrupts and DMA-stall tests, each
+caught only by its new test: `next-boundary-ignores-skipped-poll` (`tests/interrupt_polling.rs`,
+a hand-made state: docs/cpu-state.md), `halted-query-false` (`tests/interrupts.rs`, the
+`Mos6502::halted()` query no earlier test read) and `dma-flag-set-by-core`
+(`tests/dma_stall.rs`; `dma_stalled` is the host's flag and not in `CpuState`). All seventeen
+are caught, 0 missed. In the 2026-12-02 run nine of the ten were caught only by the lockstep
+scenarios (SingleStepTests runs one instruction with no interrupts); the first run missed one (a
+request changed twice in one cycle), and rung 4 now makes such pairs.
 
 ## The gate and CI
 
