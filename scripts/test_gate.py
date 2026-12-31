@@ -10,6 +10,8 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import seeded_faults
 
@@ -94,6 +96,44 @@ class Runner(unittest.TestCase):
             ended = self.start("--vectors", empty, "--dormann", empty)
         self.assertEqual(ended.returncode, 2)
         self.assertIn("NOT RUN", ended.stdout)
+
+
+class Judge(unittest.TestCase):
+    """The whole of judge() but the build, on stand-in programs that really run."""
+
+    ARGS = SimpleNamespace(work=Path("/work"), vectors=Path("/v"), dormann=Path("/d"), python="python", jobs=3)
+    SST = "echo '6502: {0} / 25600 cases'; echo 'nes6502: 25600 passed, 0 failed / 25600 cases'; exit {1}"
+
+    def judge(self, script, limit=30.0):
+        only = {"SingleStepTests sample": ["bash", "-c", script]}
+        with mock.patch.object(seeded_faults, "build", return_value=""), \
+                mock.patch.object(seeded_faults, "commands", return_value=only):  # fmt: skip
+            return seeded_faults.judge(TREE, "x", self.ARGS, dict.fromkeys(only, limit), {})
+
+    def test_what_a_judge_that_really_runs_comes_to(self):
+        self.assertEqual(self.judge(self.SST.format("25600 passed, 0 failed", 0)), "MISSED")
+        self.assertEqual(self.judge(self.SST.format("25599 passed, 1 failed", 1)), "caught by SingleStepTests sample")
+        for script, limit, why in (
+            ("echo '6502: 1 passed, 9 failed / 25600 cases'; kill -9 $$", 30.0, "killed"),
+            ("sleep 30", 0.3, "past 0 s"),
+            ("ulimit -v 200000; exec python3 -c 'bytearray(1 << 30)'", 30.0, "MemoryError"),
+            ("exec cat /nonexistent/a9.json", 30.0, "No such file"),
+        ):
+            said = self.judge(script, limit)
+            self.assertTrue(said.startswith("NOT JUDGED (SingleStepTests sample: ") and why in said, (script, said))
+
+    def test_jobs_bounds_every_check(self):
+        commands = seeded_faults.commands(TREE, "x", self.ARGS)
+        self.assertEqual(list(commands), list(seeded_faults.PASSED))
+        for check, option in (("SingleStepTests sample", "--jobs"), ("lockstep scenarios", "--jobs"),
+                              ("cargo test", "-j"), ("cargo test", "--test-threads")):  # fmt: skip
+            command = commands[check]
+            self.assertEqual(command[command.index(option) + 1], "3", check)
+        with mock.patch.object(seeded_faults, "run", return_value=(0, "", 0.0)) as run:
+            seeded_faults.build(TREE, Path("/work/target"), 3)
+        for call in run.call_args_list:
+            command = call.args[0]
+            self.assertEqual(command[command.index("-j") + 1], "3")
 
 
 if __name__ == "__main__":

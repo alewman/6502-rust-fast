@@ -11,6 +11,15 @@ Every count is fidelity: this core against the reference, or against the test pr
 reference passes. The hardware evidence is the reference's, and "matches the Python" is not
 "matches the hardware". What each rung covers is in [validation.md](validation.md).
 
+## JOBS bounds the fault runner too, 2026-12-31
+
+`src/` is unchanged. `scripts/seeded_faults.py` ran `lockstep.py` with its default of 8 at a time, `sst` with 8
+threads and cargo with every processor, whatever `JOBS` said. It now has `--jobs` (default: `JOBS`, or 4) and passes
+it to all of them; `scripts/ladder.sh` hands `JOBS` on, to cargo and to the tests' threads as well. No verdict rule
+changed. `scripts/test_gate.py` (11 tests) runs `judge()` on stand-in programs: one that finds a difference is a
+catch; one killed by a signal, one past its time limit, one out of memory and one that cannot read its input are
+NOT JUDGED; and every check gets `--jobs`.
+
 ## The fault runner's verdicts and the two pending queries, 2026-12-30
 
 `src/` is unchanged. `tests/frame_part.rs` has a test of `maskable_interrupt_pending` and

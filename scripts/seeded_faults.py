@@ -15,7 +15,9 @@ fault that does not build, or whose text is not in its file exactly once,
 BREAKS. Neither counts as caught, and either makes the exit non-zero.
 (6502-rust-fast's runner has the same rules; scripts/test_gate.py holds them.)
 
-    seeded_faults.py --vectors DIR --dormann DIR [--python REFERENCE_PYTHON] [--work DIR] [--only NAME]
+    seeded_faults.py --vectors DIR --dormann DIR [--python REFERENCE_PYTHON] [--work DIR] [--only NAME] [--jobs N]
+
+One check runs at a time, and --jobs (default: JOBS, or 4) bounds what it and the build run at once.
 """
 
 from __future__ import annotations
@@ -186,11 +188,11 @@ def plant(tree: Path, file: str | None, old: str, new: str) -> bool:
     return True
 
 
-def build(tree: Path, target: Path) -> str:
+def build(tree: Path, target: Path, jobs: int) -> str:
     """"" when everything built, or the verdict."""
     for name in ("sst", "dormann", "trace"):  # never judge an earlier build
         (target / "release" / name).unlink(missing_ok=True)
-    cargo = ["--release", "-q", "--manifest-path", str(tree / "Cargo.toml"), "--target-dir", str(target)]
+    cargo = ["-j", str(jobs), "--release","-q", "--manifest-path", str(tree / "Cargo.toml"), "--target-dir", str(target)]
     for command in (["cargo", "build", *cargo], ["cargo", "test", "--no-run", *cargo]):
         code, output, _ = run(command, FIRST_LIMIT)
         if code == 0:
@@ -202,25 +204,30 @@ def build(tree: Path, target: Path) -> str:
     return ""
 
 
-def judge(tree: Path, name: str, args, limits: dict[str, float], times: dict[str, float]) -> str:
-    """"MISSED", "caught by ...", "BREAKS ..." or "NOT JUDGED ..."."""
-    target = args.work / "target"
-    broken = build(tree, target)
-    if broken:
-        return broken
+def commands(tree: Path, name: str, args) -> dict[str, list[str]]:
+    """Each check's command, in order; none runs more than --jobs at a time."""
+    target, jobs = args.work / "target", str(args.jobs)
     binaries = target / "release"
     scenarios = sorted(str(p) for p in (ROOT / "conformance" / "scenarios").glob("*.json"))
-    checks = {
-        "SingleStepTests sample": [str(binaries / "sst"), str(args.vectors), "--limit", "100"],
+    return {
+        "SingleStepTests sample": [str(binaries / "sst"), str(args.vectors), "--limit", "100", "--jobs", jobs],
         "Dormann": [str(binaries / "dormann"),
                     str(args.dormann / "bin_files" / "6502_functional_test.bin"),
                     str(args.dormann / "6502_decimal_test.bin")],
         "lockstep scenarios": [sys.executable, str(ROOT / "scripts" / "lockstep.py"), *scenarios,
-                               "--python", args.python, "--rust", str(binaries / "trace"), "--traces", str(args.work / "traces" / name)],
-        "cargo test": ["cargo", "test", "--release", "-q", "--manifest-path", str(tree / "Cargo.toml"),
-                       "--target-dir", str(target)],
+                               "--python", args.python, "--rust", str(binaries / "trace"),
+                               "--jobs", jobs, "--traces", str(args.work / "traces" / name)],
+        "cargo test": ["cargo", "test", "-j", jobs, "--release", "-q", "--manifest-path", str(tree / "Cargo.toml"),
+                       "--target-dir", str(target), "--", "--test-threads", jobs],
     }  # fmt: skip
-    for check, command in checks.items():
+
+
+def judge(tree: Path, name: str, args, limits: dict[str, float], times: dict[str, float]) -> str:
+    """"MISSED", "caught by ...", "BREAKS ..." or "NOT JUDGED ..."."""
+    broken = build(tree, args.work / "target", args.jobs)
+    if broken:
+        return broken
+    for check, command in commands(tree, name, args).items():
         limit = limits.get(check, FIRST_LIMIT)
         code, output, times[check] = run(command, limit)
         said = f"past {limit:.0f} s" if code is None else verdict(check, code, output, tree)
@@ -239,6 +246,8 @@ def main() -> int:
     parser.add_argument("--python", default=str(ROOT / "external" / "6502-python" / ".venv" / "bin" / "python"),
                         help="the reference's interpreter, for lockstep.py")  # fmt: skip
     parser.add_argument("--only", choices=list(FAULTS))
+    parser.add_argument("--jobs", type=int, default=int(os.environ.get("JOBS", "4")),
+                        help="how many processes or threads one check may run (default: JOBS, or 4)")  # fmt: skip
     args = parser.parse_args()
     args.work = args.work.resolve()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # so that run() ends what it started

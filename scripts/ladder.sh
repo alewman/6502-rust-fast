@@ -23,7 +23,8 @@
 #   VECTORS    SingleStepTests' 65x02 corpus (6502/v1, nes6502/v1)
 #   DORMANN    the Dormann binaries' directory (bin_files/6502_functional_test.bin,
 #              6502_decimal_test.bin)
-# JOBS (default 4) is passed to the rungs and make_digests.py; everything runs under nice.
+# JOBS (default 4) bounds the rungs, make_digests.py, seeded_faults.py, cargo and its tests;
+# everything runs under nice.
 # Usage: scripts/ladder.sh [--faults]
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -45,6 +46,7 @@ DORMANN=${DORMANN:-$(first "$REFERENCE/tests/dormann/bin_files" "$UP/6502-python
 DORMANN=${DORMANN%/bin_files}
 PYTHON=$REFERENCE/.venv/bin/python
 export JOBS=${JOBS:-4}
+export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$JOBS} RUST_TEST_THREADS=${RUST_TEST_THREADS:-$JOBS}
 
 began=$SECONDS
 current=""
@@ -98,7 +100,7 @@ nice "$ROOT/scripts/rung5.sh"
 
 if [ "$FAULTS" = 1 ]; then
     step "seeded faults"
-    nice python3 "$ROOT/scripts/seeded_faults.py" --vectors "$VECTORS" --dormann "$DORMANN" --python "$PYTHON"
+    nice python3 "$ROOT/scripts/seeded_faults.py" --vectors "$VECTORS" --dormann "$DORMANN" --python "$PYTHON" --jobs "$JOBS"
 fi
 
 step "done"
