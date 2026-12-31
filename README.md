@@ -84,7 +84,8 @@ faster where that matters.
 
 The identity checks were last run in full on 2026-12-30, the timings on 2026-11-28; `src/` has
 changed since the timings by `halted_address` (timed on 2026-12-29: no overall change), by one
-test at an interrupt boundary (`skipped_poll`, 2026-12-30, not timed), in comments and in the
+test at an interrupt boundary (`skipped_poll`, 2026-12-30: level on two layouts, 9% slower on
+one, on a busy machine), in comments and in the
 formatting of the benchmark.
 [docs/status.md](docs/status.md) has every command, count and timing table;
 [docs/fast.md](docs/fast.md) describes the two changes and the side-by-side cases.

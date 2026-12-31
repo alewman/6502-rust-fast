@@ -28,8 +28,21 @@ Run on the merged tree (reference `5d594c2`, CPython 3.14.4): fmt and clippy cle
 `test_gate.py` 11; the digests current; rung 4, 11 of 11; rung 5, 11 tests. `seeded_faults.py --only
 skipped-poll-ignored`: the unchanged source and the changed comment pass every check, `tools/reflock`'s
 2,108 cases among them; the fault is caught by `cargo test` alone (`tools/reflock` restores only
-captured states). NOT RUN: `scripts/ladder.sh`, the other sixteen faults, and **any timing**:
-`boundary_interrupt` has one more test, when the last step left something polled.
+captured states). NOT RUN: `scripts/ladder.sh` and the other sixteen faults.
+
+**Speed, for information.** The mend is for correctness and stays whatever it costs: `boundary_interrupt`
+has one more test, when the last step left something polled. One run of `CPU=0 scripts/ab.sh e0c4f05` at `dd46450`
+(10 rounds; the machine shared, load 39.5 at the start and 37.7 at the end, CPU 0 not free). A is `e0c4f05`, B this tree;
+above 1 is faster:
+
+| Layout | overall | functional | decimal | nes |
+| --- | ---: | ---: | ---: | ---: |
+| default | x1.000 | x1.057 | x1.034 | x0.914 |
+| 32-byte blocks (`nf5`) | x0.913 | x0.915 | x0.901 | x0.924 |
+| 64-byte blocks (`nf6`) | x1.000 | x1.001 | x1.000 | x1.000 |
+
+Slower by 9% on one layout and level on two. No A/A run was made, so whether the 9% is the change, the layout
+or the other work on the machine is not known; a quiet machine would have to say.
 
 ## Digests and a stricter gate, 2026-12-30
 
