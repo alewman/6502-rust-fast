@@ -109,6 +109,26 @@ FAULTS = {
         "            self.frame.halted_address = Some(address);\n",
         "            self.frame.halted_address = Some((base & 0xFF00) | (address & 0xFF));\n",
     ),
+    # The forty tests of 6502-python's test_interrupt_polling.py, test_interrupts.py and
+    # test_dma_stall.py (2026-12-31): one fault per group, which only its new test sees.
+    # next_boundary's skipped_poll (tests/interrupt_polling.rs, hand-made state: docs/cpu-state.md).
+    "next-boundary-ignores-skipped-poll": (
+        "trace.rs",
+        "    if state.skipped_poll {\n        return BoundaryKind::Instruction;\n    }\n",
+        "",
+    ),
+    # Mos6502::halted() (tests/interrupts.rs): no other test reads the query.
+    "halted-query-false": (
+        "cpu.rs",
+        "    pub fn halted(&self) -> bool {\n        self.frame.halted\n    }\n",
+        "    pub fn halted(&self) -> bool {\n        false\n    }\n",
+    ),
+    # dma_stalled is the host's flag, not in CpuState (tests/dma_stall.rs): the core sets it.
+    "dma-flag-set-by-core": (
+        "undocumented.rs",
+        "        let stored = if self.frame.dma_stalled { value } else { anded };\n        self.write(address, stored);\n",
+        "        let stored = if self.frame.dma_stalled { value } else { anded };\n        self.write(address, stored);\n        self.frame.dma_stalled = true;\n",
+    ),
 }
 
 
