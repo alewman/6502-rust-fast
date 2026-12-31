@@ -6,6 +6,16 @@ the fast tier (`x-rust-fast`) of 6502-rust. Every identity count below is fideli
 6502-rust and 6502-python; none is evidence about the chip. What the fork changes and what
 its gate compares is in [fast.md](fast.md).
 
+## The two pending queries, and tests left out, 2026-12-30
+
+6502-rust is merged up to `17bef17`; `src/` is unchanged by it. `cargo test` now calls
+`maskable_interrupt_pending` and `non_maskable_interrupt_pending` (the last row of the table under "Digests and a
+stricter gate" below). In `scripts/seeded_faults.py` the tests check no longer passes when no test ran or one was
+ignored; `scripts/test_gate.py` holds that. The other verdict rules went from here to 6502-rust.
+
+Run: fmt and clippy clean; `cargo test --release` 18 passed (frame_part 12); `test_scripts.py` 8; `test_gate.py` 12;
+the digests current. NOT RUN: `scripts/ladder.sh --faults`.
+
 ## A restored `skipped_poll`, 2026-12-30
 
 6502-rust is merged up to `c021e4d` (6502-python `8f97d97` and `6e038b2`; the pin is `5d594c2`): a
@@ -61,8 +71,8 @@ a script that is not kept here. Of the 107 drawn, 7 did not compile. Of the 100 
 | `frame.rs:284` | `restore_state` leaves `deferred` | only by reading the public field `Frame::deferred` before the next step; `tools/reflock` misses it |
 | `frame.rs:185` | `maskable_interrupt_pending()` always true | **yes**: no test in `cargo test` calls it; `tools/reflock` catches it |
 
-A test of the two pending queries would hold for 6502-rust as well, so it belongs there and is not
-added here.
+A test of the two pending queries holds for 6502-rust as well, so it was written there and merged
+here later the same day.
 
 ## halted_address, 2026-12-29
 

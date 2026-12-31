@@ -53,6 +53,13 @@ class Verdicts(unittest.TestCase):
         self.check("rung4", 1, 'jam: {\n "index": 3\n}\n10 of 11 scenarios identical\n', "fail")
         self.check("tests", 101, TESTS.format("6502: opcodes that differ"), "fail")
 
+    def test_tests_left_out_judge_nothing(self):
+        done, none = "test result: ok. {} passed; 0 failed; {} ignored\n", "test result: ok. 0 passed; 0 failed; 0 ignored\n"
+        self.check("tests", 0, none + done.format(4, 0) + none, "pass")
+        self.check("tests", 0, none, "not judged")
+        self.check("tests", 0, done.format(0, 4) + done.format(11, 0), "not judged")
+        self.check("tests", 0, done.format(11, 0) + done.format(3, 1), "not judged")
+
     def test_a_panic_in_the_core_is_the_faults(self):
         self.check("sst", 101, CORE.format("src/alu.rs"), "fail")
         self.check("reflock", 101, CORE.format(f"{TREE}/src/frame.rs"), "fail")

@@ -19,7 +19,7 @@ checks see which fault:
 The unchanged source goes first and must pass every check; then a changed
 comment, which must be MISSED; otherwise nothing is concluded. Only a check
 that ran to its end and said no, or a panic in the core itself, has caught a
-fault. A time limit, a kill, missing input or a full disk is NOT JUDGED; a
+fault. A time limit, a kill, missing input, a full disk or tests left out are NOT JUDGED; a
 fault that does not build, or whose text is not in its file exactly once,
 BREAKS. Any fault MISSED, NOT JUDGED or BREAKS makes the exit non-zero.
 
@@ -152,7 +152,8 @@ PASSED = {
     "sst": r"^6502: 25600 passed, 0 failed / 25600 cases\nnes6502: 25600 passed, 0 failed / 25600 cases$",
     "dormann": r"^functional: .*\(success\)\ndecimal: .* ERROR = 0 \(success\)$",
     "rung4": r"^11 of 11 scenarios identical$",
-    "tests": r"^test result: ok\. \d+ passed; 0 failed; \d+ ignored",
+    # Some test ran, and none was left out.
+    "tests": r"\A(?!(?s:.*) [1-9]\d* ignored)(?s:.*)^test result: ok\. [1-9]\d* passed; 0 failed",
 }
 SAID_NO = {
     "reflock": (1, r"^\d+ of 2108 cases identical; |a valid state: "),
