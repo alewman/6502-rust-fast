@@ -6,6 +6,42 @@ the fast tier (`x-rust-fast`) of 6502-rust. Every identity count below is fideli
 6502-rust and 6502-python; none is evidence about the chip. What the fork changes and what
 its gate compares is in [fast.md](fast.md).
 
+## The reference's interrupt-polling, interrupt and DMA-stall tests, merged, 2026-12-31
+
+6502-rust main `3199adc` is merged into the fork's main `91a3cb3` (merge commit `0641fd0`). Its
+`tests/interrupt_polling.rs` (22 tests), `tests/interrupts.rs` (12) and `tests/dma_stall.rs` (5)
+are 6502-python's `tests/test_interrupt_polling.py` (22), `tests/test_interrupts.py` (13) and
+`tests/test_dma_stall.py` (5) on the real `Mos6502` core, 6502-rust's `e70e648` byte for byte.
+One of the 40, `test_old_single_object_bus_gets_a_message_naming_the_new_form`, cannot be said
+through the Rust `Bus` trait (both callbacks are required since the first commit; there is no
+single-object form to refuse), and `tests/interrupts.rs` says so where it would sit. One
+Rust-side assertion is hand-made, in `capture_and_restore_carry_a_skipped_poll`
+(`docs/cpu-state.md`: a state whose `skipped_poll` is set takes nothing at the next boundary;
+every captured state masks the pending request in its `polled_*` fields). `src/` is unchanged:
+the fork's two attributes are still the only difference from 6502-rust's.
+
+Three planted faults joined `scripts/seeded_faults.py` (17 -> 20), carried to the fork's text:
+`next-boundary-ignores-skipped-poll` (trace.rs), `halted-query-false` (cpu.rs) and
+`dma-flag-set-by-core` (undocumented.rs). From 6502-rust's `94e3d8c`, the tests check passes
+`-- --test-threads JOBS` and `scripts/ladder.sh` sets `RUST_TEST_THREADS`; the fork's runner
+already bounded every check and build by JOBS. The fork's README, status, provenance, ladder,
+fault runner and gate tests are kept; 6502-rust's page `docs/validation.md` came over by merge.
+
+Gate `scripts/ladder.sh --faults` at `0641fd0` (2026-12-31, WSL Ubuntu 24.04, rustc 1.100.1,
+reference 6502-python `5d594c2` clean on PyPy 7.3.23, `JOBS=4`, 341 s): fmt and clippy clean;
+`cargo test --release` 57 passed (digests 4, dma_stall 5, frame_part 12, halted_address 1,
+interrupt_polling 22, interrupts 12, doc 1); `test_scripts.py` 8; `test_gate.py` 12; digests
+current; rung 1 4 of 4; rung 2 2,560,000 passed on each set, 0 failed; rung 3 both success
+traps (functional `$3469` after 30,646,177 instructions; decimal `$044B`, ERROR = 0); rung 4
+11 of 11; rung 5 12 tests; `tools/reflock` 2,108 of 2,108 cases identical (270,042,692
+boundaries, 945,885,545 bus accesses, 913,916 state round trips); seeded faults **20 caught,
+0 MISSED, 0 NOT JUDGED, 0 BREAKS**. The unchanged source and the comment-only fault passed
+every check. `skipped-poll-ignored`, the three `halted-address-*` and
+`next-boundary-ignores-skipped-poll` were caught by `tests` alone; `halted-query-false` and
+`dma-flag-set-by-core` by `reflock` and `tests`; `decimal-z-from-bcd` by `reflock`, `sst`,
+`dormann` and `tests`; `extra-kept` by `reflock`, `sst`, `rung4` and `tests`; the other eleven
+by `reflock`, `rung4` and `tests`.
+
 ## The two pending queries, and tests left out, 2026-12-30
 
 6502-rust is merged up to `17bef17`; `src/` is unchanged by it. `cargo test` now calls

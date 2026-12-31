@@ -17,6 +17,7 @@ core. Those verdicts carry over. This file covers what the fork adds or changes.
 | `scripts/rung*.sh`, `lockstep.py`, `test_scripts.py`, `make_scenarios.py`, `reference_trace.py`, `compare_traces.py`, `fetch_6502python.sh`, `conformance/` | 6502-rust, unchanged | MIT | clean (inherited) |
 | `tests/digests.rs`, `tests/digests.txt`, `scripts/make_digests.py` | 6502-rust, unchanged (`JOBS` in `make_digests.py` began here and is 6502-rust's too since 2026-12-30); the digests are computed from 6502-python's answers to seeded cases | MIT | clean (inherited) |
 | `tests/halted_address.rs`, `src/frame.rs`'s `halted_address`, `src/core.rs`'s `indexed` | 6502-python's `tests/test_halted_address.py` and `a55e10f`, ported (the same carry as 6502-rust's) | MIT (same family) | clean |
+| `tests/interrupt_polling.rs`, `tests/interrupts.rs`, `tests/dma_stall.rs`, the three faults of 2026-12-31 | 6502-python's `tests/test_interrupt_polling.py` (22 tests), `tests/test_interrupts.py` (13) and `tests/test_dma_stall.py` (5), ported by 6502-rust `e70e648` (one Python test has no Rust counterpart and one Rust assertion is hand-made; the files say why) | MIT (same family) | clean |
 
 The fixtures are the ones 6502-rust uses. SingleStepTests 65x02 is MIT; Klaus Dormann's and
 Bruce Clark's tests are GPL-3.0 and are only run as programs. They are read from outside the

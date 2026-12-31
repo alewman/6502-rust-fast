@@ -70,7 +70,9 @@ scripts/ab.sh 1a7e134        # the core bench against 6502-rust, three layouts
 - The reference must be a clean 6502-python at the pin.
 - `cargo fmt --check` and clippy `-D warnings`, on the rustup stable toolchain.
 - `cargo test`: every opcode and rung 4's scenarios against digests of 6502-python's answers
-  (`tests/digests.rs`, with nothing fetched), rung 5, `tests/halted_address.rs`, the doc test.
+  (`tests/digests.rs`, with nothing fetched), rung 5, `tests/halted_address.rs`, the
+  reference's interrupt-polling, interrupt and DMA-stall tests (`tests/interrupt_polling.rs`,
+  `tests/interrupts.rs`, `tests/dma_stall.rs`), the doc test.
 - `scripts/test_scripts.py` and `scripts/test_gate.py`: the rung scripts, the ladder and the
   fault runner refuse empty input, crashed or killed programs and an earlier run's output.
 - `make_digests.py --check`: the digests are what the reference gives.
