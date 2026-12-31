@@ -259,6 +259,35 @@ fn an_nmi_cleared_after_its_poll_is_still_taken_unless_between_steps() {
     }
 }
 
+#[test]
+fn what_is_pending_is_what_the_host_requested_and_the_part_has_not_taken() {
+    fn pending(toy: &Toy) -> (bool, bool) {
+        (
+            toy.frame.maskable_interrupt_pending(),
+            toy.frame.non_maskable_interrupt_pending(),
+        )
+    }
+    let mut toy = Toy::new(2);
+    assert_eq!(pending(&toy), (false, false));
+    toy.frame.request_maskable_interrupt();
+    assert_eq!(pending(&toy), (true, false));
+    toy.frame.request_non_maskable_interrupt();
+    assert_eq!(pending(&toy), (true, true));
+    toy.frame.clear_maskable_interrupt();
+    assert_eq!(pending(&toy), (false, true));
+    toy.frame.clear_non_maskable_interrupt();
+    assert_eq!(pending(&toy), (false, false));
+    // Taking an NMI uses its edge up; taking an IRQ leaves the level to the host.
+    toy.frame.request_non_maskable_interrupt();
+    toy.step();
+    assert_eq!((toy.log[0], pending(&toy)), ("nmi", (false, false)));
+    toy.p &= !I;
+    toy.step();
+    toy.frame.request_maskable_interrupt();
+    toy.step();
+    assert_eq!((toy.log[2], pending(&toy)), ("irq", (true, false)));
+}
+
 /// A part with an extra input, taken by overriding the boundary's choice.
 struct Aborting {
     toy: Toy,

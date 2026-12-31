@@ -32,7 +32,7 @@ the reference's own `first_trace_divergence` compares the two.
 | 2 | SingleStepTests: "6502" on `Mos6502`, "nes6502" on the RP2A03: registers, P (B excluded, as the reference does), RAM, cycles and every bus cycle | `6502: 2560000 passed, 0 failed`; `nes6502: 2560000 passed, 0 failed` | `rung2.sh` |
 | 3 | Dormann natively | functional: trap at `$3469` after 30,646,177 instructions (the reference's count); decimal: trap at `$044B`, ERROR = 0 | `rung3.sh` |
 | 4 | Interrupts, resets, JAM and DMA stalls in lockstep: the hand-assembled interrupt workout under seeded random IRQ/NMI requests between steps and inside bus cycles (two changes in one cycle included), stalled reads with requests in their halted cycles, resets; JAM then reset; SHA/SHX/SHY/TAS with cycle N stretched | 11 of 11 scenarios `traces are identical` (one workout: 1,353 IRQs, 706 NMIs, 11 resets in 20,000 boundaries) | `rung4.sh` |
-| 5 | The frame carries a part that is not the NMOS 6502 | 11 tests pass | `rung5.sh` |
+| 5 | The frame carries a part that is not the NMOS 6502 | 12 tests pass | `rung5.sh` |
 
 `tests/halted_address.rs` (part of `cargo test`, not a rung) is the reference's
 `tests/test_halted_address.py` over all 244 opcodes that do not stop the CPU: the first read

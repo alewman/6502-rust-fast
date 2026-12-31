@@ -5,7 +5,8 @@
 #   the reference is at the commit scripts/fetch_6502python.sh names;
 #   cargo fmt --check;
 #   cargo clippy --release --all-targets -D warnings;
-#   cargo test --release (rung 5 and the other tests); scripts/test_scripts.py;
+#   cargo test --release (rung 5 and the other tests);
+#   scripts/test_scripts.py and scripts/test_gate.py (these scripts can fail);
 #   make_digests.py --check (tests/digests.txt is what the reference gives);
 #   rung1.sh to rung5.sh (README, "Certification").
 # --faults then runs scripts/seeded_faults.py, which must catch every fault.
@@ -22,7 +23,7 @@
 #   VECTORS    SingleStepTests' 65x02 corpus (6502/v1, nes6502/v1)
 #   DORMANN    the Dormann binaries' directory (bin_files/6502_functional_test.bin,
 #              6502_decimal_test.bin)
-# JOBS (default 4) is passed to the rungs; everything runs under nice.
+# JOBS (default 4) is passed to the rungs and make_digests.py; everything runs under nice.
 # Usage: scripts/ladder.sh [--faults]
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -73,6 +74,9 @@ nice cargo test -q --release --manifest-path "$ROOT/Cargo.toml"
 
 step "test_scripts.py"
 nice python3 "$ROOT/scripts/test_scripts.py"
+
+step "test_gate.py"
+nice python3 "$ROOT/scripts/test_gate.py"
 
 step "make_digests.py --check"
 nice "$PYTHON" "$ROOT/scripts/make_digests.py" --check

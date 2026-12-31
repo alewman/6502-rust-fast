@@ -11,13 +11,15 @@ each, with a request or a stretched read in some bus cycle of some of them, a re
 state with any poll before others, and a host's call between the steps. ``scenario NAME
 ...``: the whole trace of conformance/scenarios/NAME.json. The digests hold no program and no
 data of anyone's: they are computed from the reference's answers. A digest says that something
-differs, not what: rungs 2 and 4 say that.
+differs, not what: rungs 2 and 4 say that. JOBS is the number of processes (default: every
+processor).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -196,7 +198,7 @@ def main() -> int:
     args = parser.parse_args()
     jobs: list = [(part, opcode) for part in PARTS for opcode in range(256)]
     jobs += sorted((ROOT / "conformance" / "scenarios").glob("*.json"))
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(int(os.environ.get("JOBS", "0")) or None) as pool:
         text = "".join(pool.map(line, jobs))
     if args.check:
         current = DIGESTS.read_text() == text

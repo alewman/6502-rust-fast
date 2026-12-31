@@ -11,6 +11,22 @@ Every count is fidelity: this core against the reference, or against the test pr
 reference passes. The hardware evidence is the reference's, and "matches the Python" is not
 "matches the hardware". What each rung covers is in [validation.md](validation.md).
 
+## The fault runner's verdicts and the two pending queries, 2026-12-30
+
+`src/` is unchanged. `tests/frame_part.rs` has a test of `maskable_interrupt_pending` and
+`non_maskable_interrupt_pending`: `cargo test` never called them, so a query that always said yes passed.
+`scripts/make_digests.py` runs `JOBS` processes (default: every processor).
+
+`scripts/seeded_faults.py` has 6502-rust-fast's rules: a check passes only with its whole count, and says no
+only in its own words or by a panic in the core. Past its time limit, killed, a full disk, or tests left out
+is NOT JUDGED; a fault that does not compile, or whose text is not there once, BREAKS. `scripts/test_gate.py` (new; in the ladder and
+CI) holds the rules with stand-ins.
+
+Run: fmt and clippy clean; `cargo test --release` 18 passed (frame_part 12); `test_scripts.py` 8; `test_gate.py` 9;
+the digests current. The runner on seven changes, two of them from its list: `brk-polls`, `halted-address-never-set` and
+one wrong answer in each query were caught, the last three by `cargo test`; a type error and an absent text BREAK; a changed
+comment is MISSED, as it must be. NOT RUN: `scripts/ladder.sh --faults`, so the whole list on the new runner.
+
 ## A restored `skipped_poll`, 2026-12-30
 
 6502-python `8f97d97` and `6e038b2`, carried; the pin moves from `e309030` to `5d594c2`. A state with
